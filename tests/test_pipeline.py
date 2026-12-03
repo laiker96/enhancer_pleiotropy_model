@@ -154,3 +154,73 @@ def test_attribution_maps(workspace):
     main(args)
     with np.load(output / "chunks/chunk_000000.npz") as z:
         assert np.allclose(z["actual"], chunk["actual"], atol=1e-6)
+
+
+@pytest.fixture(scope="module")
+def tracks(workspace):
+    import yaml
+    from enhancer_pleiotropy_model.config import load_config
+    from enhancer_pleiotropy_model.data.prepare import prepare
+    config = load_config(workspace / "data.yaml")
+    config["tracks"] = str(workspace / "tracks")
+    prepare(config, only="tracks")
+    return workspace / "tracks"
+
+
+def test_shifted_windows_match_the_bigwigs(workspace, tracks):
+    """Shifted sequence and targets equal the reference and bigWig bin means at the shifted position."""
+    import pyBigWig
+    from enhancer_pleiotropy_model.constants import H3K27AC_OUTPUT_POOL_SIZE
+    from enhancer_pleiotropy_model.data.profiles import binned_means, bigwig_path
+    from enhancer_pleiotropy_model.data.regression import (ProfileDataset, ShiftedProfileDataset, load_profiles,
+                                                           pool_adjacent, read_windows)
+    from enhancer_pleiotropy_model.data.tracks import Tracks
+    from enhancer_pleiotropy_model.data.windows import split_regions
+    from enhancer_pleiotropy_model.io import read_fasta, read_json
+    data = workspace / "data/regression"
+    windows = read_windows(data / "windows.tsv.gz")
+    counts = {s: len(v) for s, v in windows.items()}
+    atac, _ = load_profiles(data / "profiles/atac", data / "windows.tsv.gz", counts)
+    h3, _ = load_profiles(data / "profiles/h3k27ac", data / "windows.tsv.gz", counts)
+    t = Tracks(tracks, CONTEXTS)
+    intervals = split_regions({c: range(n) for c, n in t.lengths.items()},
+                              read_json(data / "prepared.json")["config"]["splits"])
+    pool = H3K27AC_OUTPUT_POOL_SIZE
+    shifted = ShiftedProfileDataset(windows["train"], atac["train"], h3["train"], pool, tracks=t,
+                                    split_intervals=intervals, max_shift=64, rc_probability=0, seed=1)
+    plain = ProfileDataset(windows["train"], atac["train"], h3["train"], pool, training=True, rc_probability=0, seed=1)
+    genome, _ = read_fasta(workspace / "inputs/dm6.fa")
+    offsets = [shifted.shift(i) for i in range(len(shifted))]
+    assert len(set(offsets)) > 20 and max(map(abs, offsets)) <= 64
+    checked = 0
+    for index in range(0, len(shifted), max(1, len(shifted) // 40)):
+        w, s = windows["train"][index], offsets[index]
+        sequence, a, h = shifted[index]
+        if s == 0:
+            p = plain[index]
+            assert sequence == p[0] and torch_equal(a, p[1]) and torch_equal(h, p[2])
+            continue
+        assert sequence == genome[w.chrom][w.start + s:w.end + s]
+        centre = (w.start + w.end) // 2 + s
+        for assay, values, bp in (("atac", a.numpy(), 512), ("h3k27ac", h.numpy(), 1536)):
+            for k, context in enumerate(CONTEXTS):
+                with pyBigWig.open(str(bigwig_path(workspace / "inputs/tracks", context, assay))) as bw:
+                    expected = binned_means(bw, w.chrom, np.array([centre - bp // 2]), bp, 16)[0]
+                if assay == "h3k27ac":
+                    expected = pool_adjacent(expected[:, None], pool)[:, 0]
+                np.testing.assert_allclose(values[:, k], expected, rtol=2e-3, atol=1e-3)
+        checked += 1
+    assert checked >= 10
+
+
+def torch_equal(a, b):
+    import torch
+    return torch.equal(a, b)
+
+
+def test_train_regressor_with_shifts(workspace, tracks):
+    main(["train-regressor", "--config", str(ROOT / "configs/regressor.yaml"), "--architecture", "cnn",
+          *overrides(repository_config("regression", workspace, output=str(workspace / "runs/regressors_shift"),
+                                       tracks=str(tracks))
+                     + TINY_REGRESSOR + ["training.max_shift_bp=64", "training.fast_path=true"])])
+    assert (workspace / "runs/regressors_shift/cnn/best_model.pt").is_file()

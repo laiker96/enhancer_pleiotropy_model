@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset, Sampler
 
-from ..constants import ATAC_TARGET_BP, H3K27AC_TARGET_BP, SPLITS
+from ..constants import ATAC_TARGET_BP, H3K27AC_TARGET_BP, SOURCE_BIN_BP, SPLITS
 from ..io import open_text, read_json, sha256_file
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
@@ -105,6 +105,58 @@ class ProfileDataset(Dataset):
         sequence = self.windows[index].sequence
         atac = np.array(self.atac[index], dtype=np.float32, copy=True)
         h3 = pool_adjacent(np.asarray(self.h3k27ac[index], dtype=np.float32), self.pool_size)
+        if self._reverse(index):
+            sequence = reverse_complement(sequence)
+            atac, h3 = atac[::-1].copy(), h3[::-1].copy()
+        return sequence, torch.from_numpy(atac), torch.from_numpy(h3)
+
+
+class ShiftedProfileDataset(ProfileDataset):
+    """Training windows moved by a random 1-bp shift in [-max_shift, max_shift], input and targets together.
+
+    Sequence and targets for a shifted window come from base-resolution tracks
+    (:class:`..data.tracks.Tracks`); an unshifted window uses the prepared profiles, so
+    ``max_shift = 0`` reproduces :class:`ProfileDataset`. Shifts are a hash of
+    (seed, epoch, index), like the reverse-complement decision, and are clamped so a
+    window never leaves the split region it was sampled from.
+    """
+
+    def __init__(self, windows: Sequence[Window], atac: np.ndarray, h3k27ac: np.ndarray, h3k27ac_pool_size: int, *,
+                 tracks, split_intervals: dict[str, list[tuple[int, int, str]]], max_shift: int,
+                 rc_probability: float, seed: int) -> None:
+        super().__init__(windows, atac, h3k27ac, h3k27ac_pool_size, training=True,
+                         rc_probability=rc_probability, seed=seed)
+        if max_shift < 0:
+            raise ValueError("max_shift must be >= 0")
+        self.tracks, self.max_shift = tracks, int(max_shift)
+        self.lowest = np.zeros(len(windows), dtype=np.int64)
+        self.highest = np.zeros(len(windows), dtype=np.int64)
+        for index, window in enumerate(windows):
+            matches = [(lo, hi) for lo, hi, split in split_intervals.get(window.chrom, ())
+                       if split == window.split and lo <= window.start and window.end <= hi]
+            if len(matches) != 1:
+                raise ValueError(f"{window.identifier}: not inside exactly one {window.split} region")
+            lo, hi = matches[0]
+            self.lowest[index] = max(-self.max_shift, lo - window.start)
+            self.highest[index] = min(self.max_shift, hi - window.end)
+
+    def shift(self, index: int) -> int:
+        if not self.max_shift:
+            return 0
+        digest = hashlib.sha256(f"shift\t{self.seed}\t{self.epoch}\t{index}".encode()).digest()
+        value = int.from_bytes(digest[:8], "big") % (2 * self.max_shift + 1) - self.max_shift
+        return int(min(max(value, self.lowest[index]), self.highest[index]))
+
+    def __getitem__(self, index: int):
+        offset = self.shift(index)
+        if offset == 0:
+            return super().__getitem__(index)
+        window = self.windows[index]
+        sequence = self.tracks.sequence(window.chrom, window.start + offset, window.end + offset)
+        centre = (window.start + window.end) // 2 + offset
+        atac = self.tracks.binned("atac", window.chrom, centre - ATAC_TARGET_BP // 2, ATAC_TARGET_BP, SOURCE_BIN_BP)
+        h3 = pool_adjacent(self.tracks.binned("h3k27ac", window.chrom, centre - H3K27AC_TARGET_BP // 2,
+                                              H3K27AC_TARGET_BP, SOURCE_BIN_BP), self.pool_size)
         if self._reverse(index):
             sequence = reverse_complement(sequence)
             atac, h3 = atac[::-1].copy(), h3[::-1].copy()

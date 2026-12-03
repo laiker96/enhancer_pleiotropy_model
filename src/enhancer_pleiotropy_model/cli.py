@@ -102,7 +102,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = add("prepare-data", cmd_prepare_data, "build the regression and classification datasets",
               "configs/data.yaml")
-    sub.add_argument("--only", choices=("regression", "classification"))
+    sub.add_argument("--only", choices=("regression", "classification", "tracks"),
+                     help="tracks: base-resolution tracks for training with shifts (not built by default)")
 
     sub = add("train-regressor", cmd_train_regressor, "pretrain an ATAC/H3K27ac profile regressor",
               "configs/regressor.yaml")

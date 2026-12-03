@@ -11,6 +11,7 @@ from .background import prepare_backgrounds
 from .enhancers import prepare_enhancers
 from .peaks import build_h3k27ac_consensus
 from .profiles import bigwig_path, build_profiles
+from .tracks import build_tracks
 from .windows import build_windows
 
 
@@ -41,6 +42,13 @@ def input_paths(config: dict) -> dict:
 def prepare(config: dict, only: str | None = None) -> None:
     paths = input_paths(config)
     root = Path(config["output"])
+    if only == "tracks":  # base-resolution tracks for training with shifts; shared by all folds
+        tracks = Path(config.get("tracks") or root / "tracks")
+        log(f"writing base-resolution sequence and signal tracks to {tracks}")
+        build_tracks(reference_fasta=paths["reference_fasta"], bigwig_dir=Path(config["inputs"]["bigwigs"]),
+                     output_dir=tracks, contexts=CONTEXTS)
+        log(f"done -> {tracks}")
+        return
     regression, classification = root / "regression", root / "classification"
     r = config["regression"]
     if only in (None, "regression"):

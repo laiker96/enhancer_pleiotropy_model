@@ -13,8 +13,11 @@ import torch
 
 from ..config import without_private
 from ..constants import ASSAYS, ATAC_BINS, CONTEXTS, H3K27AC_BINS, H3K27AC_OUTPUT_POOL_SIZE
-from ..data.regression import ProfileDataset, load_profiles, make_loader, profile_means, read_windows
-from ..io import sha256_file, write_json
+from ..data.regression import (ProfileDataset, ShiftedProfileDataset, load_profiles, make_loader, profile_means,
+                               read_windows)
+from ..data.tracks import Tracks
+from ..data.windows import split_regions
+from ..io import read_json, sha256_file, write_json
 from ..models import make_regressor, set_unpadded
 from .common import (atomic_torch_save, capture_rng_state, resolve_device, restore_rng_state,
                      seed_everything)
@@ -195,8 +198,19 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     atac, _ = load_profiles(data / "profiles" / "atac", windows_path, counts)
     h3, _ = load_profiles(data / "profiles" / "h3k27ac", windows_path, counts)
     pool = H3K27AC_OUTPUT_POOL_SIZE
-    train_set = ProfileDataset(windows["train"], atac["train"], h3["train"], pool, training=True,
-                               rc_probability=float(t["rc_probability"]), seed=seed)
+    max_shift = int(t.get("max_shift_bp") or 0)
+    if max_shift:  # random 1-bp shifts of input and targets (model v2); needs `epm prepare-data --only tracks`
+        if not config.get("tracks"):
+            raise ValueError("training.max_shift_bp needs `tracks`: the directory written by prepare-data --only tracks")
+        tracks = Tracks(Path(config["tracks"]), CONTEXTS)
+        splits = read_json(data / "prepared.json")["config"]["splits"]
+        intervals = split_regions({c: range(n) for c, n in tracks.lengths.items()}, splits)
+        train_set = ShiftedProfileDataset(windows["train"], atac["train"], h3["train"], pool, tracks=tracks,
+                                          split_intervals=intervals, max_shift=max_shift,
+                                          rc_probability=float(t["rc_probability"]), seed=seed)
+    else:
+        train_set = ProfileDataset(windows["train"], atac["train"], h3["train"], pool, training=True,
+                                   rc_probability=float(t["rc_probability"]), seed=seed)
     validation_set = ProfileDataset(windows["validation"], atac["validation"], h3["validation"], pool,
                                     training=False, rc_probability=0, seed=seed)
     validation_loader = make_loader(validation_set, batch_size=int(t["eval_batch_size"]), epoch=0, seed=seed,
