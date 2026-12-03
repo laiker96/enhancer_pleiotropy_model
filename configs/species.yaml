@@ -1,0 +1,79 @@
+# Other-species ATAC-seq for multi-species regressor pretraining (planned; see docs/plan_v2.md, section 5).
+# Not read by any `epm` command yet: this is the data inventory the `species` block of a future
+# data config will be built from.
+#
+# Raw reads: public SRA/ENA runs listed below. Processing (outside this repository):
+# scripts/process_comparative_atac.py -> bowtie2, MACS3 peaks, SPMR fragment-pileup bigWigs, QC.
+# Paths are relative to the project root (the directory above the repository).
+# Context mapping to the melanogaster atlas: eye-antennal disc -> ead, ovary -> o; head is a new
+# track (ab is adult brain). Contexts a species was not assayed in are masked in the loss.
+
+root: ..
+outputs:
+  bam: comparative_atac_raw/bam/{tissue}/{species}
+  bigwig: comparative_atac_raw/bigwigs/{species}_{tissue}.spmr.bw      # fragment pileup; cut sites to be derived from the BAMs
+  peaks: comparative_atac_raw/peaks/{species}_{tissue}_peaks.narrowPeak
+  qc: comparative_atac_raw/qc_summary.tsv
+
+studies:
+  PRJNA397749: eye-antennal disc (ead), single-end
+  PRJNA1005682: ovary (o), paired-end
+  PRJNA837806: head, paired-end
+
+tissue_to_context: {ead: ead, o: o, head: null}
+
+species:
+  simulans:
+    assembly: droSim1
+    genome: comparative/droSim1.fa.gz            # UCSC
+    chain_to_dm6: comparative/droSim1ToDm6.over.chain.gz
+    chain_from_dm6: comparative/dm6ToDroSim1.over.chain.gz
+    status: processed
+    runs:
+      ead: [SRR5920982, SRR5920983]
+      o: [SRR25649693]
+      head: [SRR19241673, SRR19241674, SRR19241675]
+  yakuba:
+    assembly: droYak3
+    genome: comparative/droYak3.fa.gz            # from UCSC gbdb droYak3.2bit
+    chain_to_dm6: comparative/droYak3.dm6.rbest.chain.gz
+    chain_from_dm6: comparative/dm6.droYak3.rbest.chain.gz
+    status: downloaded, processing paused
+    runs:
+      ead: [SRR5920988, SRR5920989]
+      o: [SRR25649689, SRR25649690, SRR25649691]
+      head: [SRR19241682, SRR19241684, SRR19241685]
+  persimilis:
+    assembly: droPer1
+    genome: comparative/droPer1.fa.gz
+    chain_to_dm6: comparative/droPer1ToDm6.over.chain.gz
+    chain_from_dm6: comparative/dm6ToDroPer1.over.chain.gz
+    status: processed
+    runs:
+      ead: [SRR5920974, SRR5920975]
+      o: [SRR25649695, SRR25649698]
+  pseudoobscura:
+    assembly: dp3
+    genome: comparative/dp3.fa.gz
+    chain_to_dm6: comparative/dp3ToDm6.over.chain.gz
+    chain_from_dm6: comparative/dm6ToDp3.over.chain.gz
+    status: processed
+    runs:
+      ead: [SRR5920976, SRR5920977, SRR5920978, SRR5920979]
+      o: [SRR25649694, SRR25649696]
+  virilis:
+    assembly: droVir3
+    genome: comparative/droVir3.fa.gz
+    chain_to_dm6: comparative/droVir3ToDm6.over.chain.gz
+    chain_from_dm6: comparative/dm6ToDroVir3.over.chain.gz
+    status: processed
+    runs:
+      ead: [SRR5920984, SRR5920985]
+  melanogaster:                                  # same studies: calibrates lab and pipeline offsets against the atlas
+    assembly: dm6
+    genome: comparative/dm6.fa.gz
+    status: ead processed; ovary and head paused
+    runs:
+      ead: [SRR5920970, SRR5920971]
+      o: [SRR25649699, SRR25649704]
+      head: [SRR19241683, SRR19241691, SRR19241692]
