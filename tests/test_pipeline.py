@@ -57,6 +57,28 @@ def test_resume_regressor_is_noop_after_completion(workspace):
     assert len(json.loads((workspace / "runs/regressors/cnn/history.json").read_text())) == 2
 
 
+def test_train_regressor_v2_options(workspace):
+    """EMA weights and the strand-consistency penalty: trains, saves the averaged weights, resumes."""
+    import torch
+    from enhancer_pleiotropy_model.models import load_regressor
+    v2 = ["training.ema_decay=0.9", "training.rc_consistency_weight=0.5", "training.fast_path=true"]
+    args = ["train-regressor", "--config", str(ROOT / "configs/regressor.yaml"), "--architecture", "cnn",
+            *overrides(repository_config("regression", workspace, output=str(workspace / "runs/regressors_v2"))
+                       + TINY_REGRESSOR + v2)]
+    main(args)
+    run = workspace / "runs/regressors_v2/cnn"
+    state = torch.load(run / "last_checkpoint.pt", map_location="cpu", weights_only=False)
+    assert state["ema"] is not None and int(state["ema"]["n_averaged"]) == 6
+    best = torch.load(run / "best_model.pt", map_location="cpu", weights_only=False)
+    averaged = {k.removeprefix("module."): v for k, v in state["ema"].items() if k.startswith("module.")}
+    if best["epoch"] == 2:
+        assert all(torch.equal(best["state_dict"][k], averaged[k]) for k in best["state_dict"])
+    assert not all(torch.equal(best["state_dict"][k], state["model"][k]) for k in best["state_dict"])
+    load_regressor(run / "best_model.pt")
+    main(args + ["--resume"])
+    assert len(json.loads((run / "history.json").read_text())) == 2
+
+
 @pytest.mark.parametrize("architecture,init", [("cnn", "pretrained"), ("cnn", "scratch"),
                                                ("dense", "pretrained"), ("enhancernet_attention", "pretrained")])
 def test_train_classifier_calibrate_predict(workspace, architecture, init):

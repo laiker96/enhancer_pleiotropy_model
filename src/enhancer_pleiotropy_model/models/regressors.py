@@ -38,6 +38,8 @@ H3K27AC_SLICE = slice(16, 112)     # stem positions covering the central 1,536 b
 class AttentionRegressor(nn.Module):
     """Convolutional stem, relative-position transformer and two profile heads."""
 
+    unpadded = False  # fast path for unpadded 2,048-bp inputs, see layers.set_unpadded
+
     def __init__(self, context_count: int = len(CONTEXTS), dropout: float = 0.1, head_dropout: float = 0.1,
                  h3k27ac_output_pool_size: int = H3K27AC_OUTPUT_POOL_SIZE,
                  output_scaling: dict[str, list[float]] | None = None) -> None:
@@ -93,6 +95,13 @@ class AttentionRegressor(nn.Module):
 
     def forward(self, one_hot, attention_mask, atac_target_mask, h3k27ac_target_mask):
         hidden, mask, pooled_atac = self.encode(one_hot, attention_mask, atac_target_mask)
+        if self.unpadded:
+            if one_hot.shape[-1] != INPUT_BP:
+                raise ValueError("The unpadded fast path needs 2,048-bp inputs")
+            atac, h3 = hidden[:, ATAC_SLICE], hidden[:, H3K27AC_SLICE]
+            pool = self.h3k27ac_output_pool_size
+            h3 = h3.reshape(len(h3), h3.shape[1] // pool, pool, h3.shape[2]).mean(dim=2)
+            return self._unscale((F.softplus(self.atac_head(atac)), F.softplus(self.h3k27ac_head(h3))))
         pooled_h3 = downsample_mask(h3k27ac_target_mask, len(FILTERS)) & mask
         atac = hidden[pooled_atac].reshape(len(hidden), -1, hidden.shape[-1])
         h3 = hidden[pooled_h3].reshape(len(hidden), -1, hidden.shape[-1])

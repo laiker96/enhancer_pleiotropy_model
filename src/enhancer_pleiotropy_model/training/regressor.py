@@ -15,7 +15,7 @@ from ..config import without_private
 from ..constants import ASSAYS, ATAC_BINS, CONTEXTS, H3K27AC_BINS, H3K27AC_OUTPUT_POOL_SIZE
 from ..data.regression import ProfileDataset, load_profiles, make_loader, profile_means, read_windows
 from ..io import sha256_file, write_json
-from ..models import make_regressor
+from ..models import make_regressor, set_unpadded
 from .common import (atomic_torch_save, capture_rng_state, resolve_device, restore_rng_state,
                      seed_everything)
 from .losses import AlphaGenomeProfileLoss, fit_nonzero_means
@@ -80,6 +80,33 @@ def autocast(device: torch.device, precision: str):
     if precision == "no":
         return nullcontext()
     return torch.autocast(device_type=device.type, dtype=torch.float16 if precision == "fp16" else torch.bfloat16)
+
+
+def make_ema(model: torch.nn.Module, decay: float):
+    """Exponential moving average of the weights and batch-norm buffers (None when decay is 0)."""
+    if not decay:
+        return None
+    if not 0.0 < decay < 1.0:
+        raise ValueError("training.ema_decay must be 0 (off) or in (0, 1)")
+    return torch.optim.swa_utils.AveragedModel(
+        model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(decay), use_buffers=True)
+
+
+def strand_pair(x, mask, atac_mask, h3_mask, atac_y, h3_y):
+    """Stack each window with its reverse complement (targets reversed accordingly)."""
+    return (torch.cat((x, x.flip((1, 2)))), torch.cat((mask, mask.flip(1))),
+            torch.cat((atac_mask, atac_mask.flip(1))), torch.cat((h3_mask, h3_mask.flip(1))),
+            torch.cat((atac_y, atac_y.flip(1))), torch.cat((h3_y, h3_y.flip(1))))
+
+
+def strand_consistency(predictions) -> torch.Tensor:
+    """Mean |log1p f(x) - log1p f(rc x)| over both assays, for a batch built by strand_pair."""
+    penalty = 0.0
+    for prediction in predictions:
+        half = len(prediction) // 2
+        forward, reverse = prediction[:half].float(), prediction[half:].float().flip(1)
+        penalty = penalty + (torch.log1p(forward) - torch.log1p(reverse)).abs().mean()
+    return penalty
 
 
 def batch_tensors(batch: dict, device: torch.device):
@@ -197,6 +224,13 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         plateau_factor=float(t["plateau_factor"]), plateau_patience=int(t["plateau_patience"]),
         plateau_threshold=float(t["plateau_threshold"]), minimum_learning_rate=float(t["minimum_learning_rate"]))
     scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and precision == "fp16")
+    # Model-v2 options; all off by default (manuscript behaviour).
+    fast_path = bool(t.get("fast_path", False))
+    if fast_path:
+        set_unpadded(model)  # same arithmetic for unpadded windows, no host synchronisation
+    ema = make_ema(model, float(t.get("ema_decay") or 0))
+    step_model = torch.compile(model) if t.get("compile", False) else model
+    rc_weight = float(t.get("rc_consistency_weight") or 0)
     signature = {"config": without_private(config), "windows_sha256": sha256_file(windows_path)}
     progress = {"next_epoch": 0, "next_batch": 0, "history": [], "best_score": -math.inf, "best_epoch": 0}
 
@@ -204,6 +238,7 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         atomic_torch_save({"kind": "regressor_training_state", "signature": signature,
                            "model": model.state_dict(), "optimizer": optimizer.state_dict(),
                            "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(),
+                           "ema": ema.state_dict() if ema is not None else None,
                            "rng": capture_rng_state(device), "progress": progress}, last_path)
 
     if resume and last_path.is_file():
@@ -218,6 +253,8 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
                     values[key] = value.to(device)
         scheduler.load_state_dict(state["scheduler"])
         scaler.load_state_dict(state["scaler"])
+        if ema is not None:
+            ema.load_state_dict(state["ema"])
         restore_rng_state(state["rng"], device)
         progress = state["progress"]
         log(f"resuming {architecture} at epoch {progress['next_epoch'] + 1}, batch {progress['next_batch']}")
@@ -240,15 +277,30 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         if rng_state is not None:
             torch.set_rng_state(rng_state)
         absolute = start_batch
+        pending_loss = 0.0
         for relative, batch in enumerate(iterator, start=1):
             absolute = start_batch + relative
             x, mask, atac_mask, h3_mask, atac_y, h3_y = batch_tensors(batch, device)
+            if rc_weight:
+                x, mask, atac_mask, h3_mask, atac_y, h3_y = strand_pair(x, mask, atac_mask, h3_mask, atac_y, h3_y)
             optimizer.zero_grad(set_to_none=True)
             with autocast(device, precision):
-                loss_value, _ = total_loss(model(x, mask, atac_mask, h3_mask), (atac_y, h3_y), criteria)
-            optimizer_step(loss_value, model, optimizer, scheduler, scaler, float(t["gradient_clip_norm"]))
-            progress["running"]["loss"] += float(loss_value.item()) * len(atac_y)
+                predictions = step_model(x, mask, atac_mask, h3_mask)
+                loss_value, _ = total_loss(predictions, (atac_y, h3_y), criteria)
+                if rc_weight:
+                    loss_value = loss_value + rc_weight * strand_consistency(predictions)
+            skipped = optimizer_step(loss_value, model, optimizer, scheduler, scaler, float(t["gradient_clip_norm"]))
+            if ema is not None and not skipped:
+                ema.update_parameters(model)
+            if fast_path:  # accumulate on the device; read back only when logging or checkpointing
+                pending_loss = pending_loss + loss_value.detach().float() * len(atac_y)
+            else:
+                progress["running"]["loss"] += float(loss_value.item()) * len(atac_y)
             progress["running"]["n"] += len(atac_y)
+            if fast_path and (absolute % 100 == 0 or absolute == batches_per_epoch
+                              or (checkpoint_every and absolute % checkpoint_every == 0)):
+                progress["running"]["loss"] += float(pending_loss)
+                pending_loss = 0.0
             if absolute % 100 == 0 or absolute == batches_per_epoch:
                 log(f"epoch {epoch + 1}/{epochs} batch {absolute}/{batches_per_epoch} "
                     f"loss {progress['running']['loss'] / progress['running']['n']:.4f} "
@@ -258,8 +310,10 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
                 save_state()
             if max_batches and relative >= max_batches:
                 break
+        progress["running"]["loss"] += float(pending_loss)
 
-        losses, labels, predictions = evaluate(model, validation_loader, criteria, device, precision,
+        selected_model = ema.module if ema is not None else model
+        losses, labels, predictions = evaluate(selected_model, validation_loader, criteria, device, precision,
                                                t.get("max_validation_batches"))
         metrics = {assay: assay_metrics(labels[assay], predictions[assay], regulatory[:len(labels[assay])])
                    for assay in ASSAYS}
@@ -275,7 +329,7 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
             progress.update(best_score=score, best_epoch=epoch + 1)
             atomic_torch_save({
                 "kind": "regressor", "architecture": architecture, "contexts": list(CONTEXTS),
-                "state_dict": model.state_dict(), "output_scaling": output_scaling, "epoch": epoch + 1,
+                "state_dict": selected_model.state_dict(), "output_scaling": output_scaling, "epoch": epoch + 1,
                 "validation_score": score, "training_target_means": {a: v.tolist() for a, v in target_means.items()},
                 "config": without_private(config), "windows_sha256": signature["windows_sha256"]}, best_path)
         write_json(output / "history.json", progress["history"])

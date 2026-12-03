@@ -22,8 +22,24 @@ def inverse_soft_clip(values: torch.Tensor) -> torch.Tensor:
     return torch.where(values > SOFT_CLIP, (values + SOFT_CLIP).square() / (4 * SOFT_CLIP), values)
 
 
+def set_unpadded(model: nn.Module, enabled: bool = True) -> nn.Module:
+    """Switch every layer to the fast path for unpadded 2,048-bp inputs (all masks true).
+
+    The fast path uses plain batch normalization and fixed slices instead of masked
+    statistics and boolean indexing: the same arithmetic when nothing is padded, without
+    the host-device synchronisations. Training and prediction never pad inputs; the
+    masked path stays the default for anything that does.
+    """
+    for module in model.modules():
+        if hasattr(type(module), "unpadded"):
+            module.unpadded = enabled
+    return model
+
+
 class MaskedBatchNorm1d(nn.Module):
     """Batch normalization over valid (unmasked) positions only."""
+
+    unpadded = False
 
     def __init__(self, features: int, eps: float = 1e-5, momentum: float = 0.1) -> None:
         super().__init__()
@@ -35,6 +51,11 @@ class MaskedBatchNorm1d(nn.Module):
         self.register_buffer("num_batches_tracked", torch.tensor(0, dtype=torch.long))
 
     def forward(self, hidden: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        if self.unpadded:
+            if self.training:
+                self.num_batches_tracked.add_(1)
+            return F.batch_norm(hidden, self.running_mean, self.running_var, self.weight, self.bias,
+                                self.training, self.momentum, self.eps)
         mask = attention_mask.bool().unsqueeze(1)
         if self.training:
             statistics = hidden.float()
@@ -57,6 +78,8 @@ class MaskedBatchNorm1d(nn.Module):
 class SoftmaxPooling1d(nn.Module):
     """Learned per-channel softmax pooling over pairs of adjacent positions."""
 
+    unpadded = False
+
     def __init__(self, channels: int, pool_size: int = POOL_SIZE) -> None:
         super().__init__()
         self.pool_size = pool_size
@@ -64,6 +87,12 @@ class SoftmaxPooling1d(nn.Module):
         self.logit_bias = nn.Parameter(torch.zeros(channels))
 
     def forward(self, hidden: torch.Tensor, attention_mask: torch.Tensor):
+        if self.unpadded:
+            batch, channels, length = hidden.shape
+            grouped_hidden = hidden.reshape(batch, channels, length // self.pool_size, self.pool_size)
+            logits = grouped_hidden * self.logit_scale.view(1, channels, 1, 1) + self.logit_bias.view(1, channels, 1, 1)
+            weights = torch.softmax(logits.float(), dim=-1).to(dtype=hidden.dtype)
+            return (weights * grouped_hidden).sum(dim=-1), attention_mask[:, ::self.pool_size]
         remainder = hidden.shape[-1] % self.pool_size
         if remainder:
             padding = self.pool_size - remainder
@@ -83,6 +112,8 @@ class SoftmaxPooling1d(nn.Module):
 class ConvolutionalBlock(nn.Module):
     """Conv -> BN -> GELU, a pointwise residual branch, dropout and softmax pooling (x2)."""
 
+    unpadded = False
+
     def __init__(self, input_channels: int, output_channels: int, kernel_size: int, dropout: float) -> None:
         super().__init__()
         self.convolution = nn.Conv1d(input_channels, output_channels, kernel_size, padding=kernel_size // 2)
@@ -93,6 +124,10 @@ class ConvolutionalBlock(nn.Module):
         self.pooling = SoftmaxPooling1d(output_channels)
 
     def forward(self, hidden: torch.Tensor, attention_mask: torch.Tensor):
+        if self.unpadded:
+            hidden = F.gelu(self.normalization(self.convolution(hidden), None))
+            residual = self.pointwise(F.gelu(self.residual_normalization(hidden, None)))
+            return self.pooling(self.dropout(hidden + residual), attention_mask)
         mask = attention_mask.bool()
         hidden = F.gelu(self.normalization(self.convolution(hidden), mask))
         residual = self.pointwise(F.gelu(self.residual_normalization(hidden, mask)))
@@ -192,6 +227,8 @@ def interleaved_conv1d(values: torch.Tensor, convolution: nn.Conv1d) -> torch.Te
 class DilatedBlock(nn.Module):
     """Pre-norm residual dilated convolution: x + Dropout(GELU(Conv_k3,d(LN(x))))."""
 
+    unpadded = False
+
     def __init__(self, dilation: int, dimension: int = 192, dropout: float = .1) -> None:
         super().__init__()
         self.norm = nn.LayerNorm(dimension)
@@ -200,6 +237,10 @@ class DilatedBlock(nn.Module):
         self.interleaved = False  # inference switch, see interleaved_conv1d; training uses native dilation
 
     def forward(self, hidden: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        if self.unpadded:
+            values = self.norm(hidden).transpose(1, 2)
+            values = (interleaved_conv1d(values, self.conv) if self.interleaved else self.conv(values)).transpose(1, 2)
+            return hidden + self.dropout(F.gelu(values))
         values = (self.norm(hidden) * mask.unsqueeze(-1)).transpose(1, 2)
         values = (interleaved_conv1d(values, self.conv) if self.interleaved else self.conv(values)).transpose(1, 2)
         return (hidden + self.dropout(F.gelu(values))) * mask.unsqueeze(-1)
