@@ -1,0 +1,45 @@
+# Model v2 regressor (docs/plan_v2.md): `epm train-regressor --config configs/regressor_v2.yaml`
+# One run per cross-fitting fold; this file points at fold_chr3R. For another fold:
+#   --set data=data_folds/<fold>/regression --set output=runs_v2/<fold>/regressors
+# Needs base-resolution tracks once: epm prepare-data --config configs/folds/fold_chr3R.yaml --only tracks
+
+data: data_folds/fold_chr3R/regression
+tracks: data/tracks                # base-resolution tracks for the shifts
+output: runs_v2/fold_chr3R/regressors            # the model is written to <output>/<architecture>/best_model.pt
+architecture: cnn                  # cnn | attention | dense | enhancernet_cnn | enhancernet_attention
+seed: 20260829
+device: cuda                       # cuda | cpu | auto
+
+model:
+  dropout: 0.1
+  head_dropout: 0.1
+
+training:
+  epochs: 40
+  batch_size: 64
+  eval_batch_size: 64
+  mixed_precision: fp16            # fp16 (GPU) | none
+  max_learning_rate: 5.0e-4
+  warmup_fraction: 0.025           # linear warm-up over 2.5% of all steps
+  post_warmup_decay_epochs: 39     # cosine decay to 0 over the remaining 39 of 40 epochs
+  post_warmup_learning_rate: 0.0
+  plateau_factor: 0.5              # unused: the cosine runs to the end
+  plateau_patience: 3
+  plateau_threshold: 1.0e-4
+  minimum_learning_rate: 1.0e-6
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  rc_probability: 0.5              # random reverse complement of training windows
+  checkpoint_every_batches: 500    # restart checkpoint (last_checkpoint.pt)
+  ema_decay: 0.999                 # evaluate and save an exponential moving average of the weights
+  rc_consistency_weight: 0.5       # both strands per batch; penalise |log1p f(x) - log1p f(rc x)|
+  max_shift_bp: 64                 # random 1-bp shifts of input and targets (needs `tracks`)
+  fast_path: true                  # unpadded fast path (same arithmetic, no host syncs)
+  compile: true                    # torch.compile the training forward
+  max_batches_per_epoch: null      # set small values for a quick smoke test
+  max_validation_batches: null
+
+loss:                              # AlphaGenome-style profile loss, per assay
+  positional_weight: 5.0
+  cross_context_weight: 5.0
+  auxiliary_weight: 0.1            # cross-context term; pilot round 2 tests 0.5 and 1.0

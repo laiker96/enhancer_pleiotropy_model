@@ -236,3 +236,32 @@ def test_train_classifier_v2_options(workspace):
                                        output=str(workspace / "runs/classifiers_v2"))
                      + TINY_CLASSIFIER + ["training.rc_consistency_weight=0.05", "training.fast_path=true"])])
     assert (workspace / "runs/classifiers_v2/cnn_pretrained_5/best_model.pt").is_file()
+
+
+def test_predict_averages_over_shifts(workspace):
+    run = workspace / "runs/classifiers_v2/cnn_pretrained_5"
+    if not (run / "best_model.pt").is_file():
+        test_train_classifier_v2_options(workspace)
+    bed = workspace / "regions_shift.bed"
+    bed.write_text("chrB\t20000\t20300\tregion_1\nchrC\t50000\t50500\tregion_2\n")
+    common = [str(run / "best_model.pt"), "--bed", str(bed), "--genome", str(workspace / "inputs/dm6.fa"), "--device", "cpu"]
+    main(["predict", *common, "--output", str(run / "p0.tsv")])
+    main(["predict", *common, "--shifts", "0", "--output", str(run / "p_zero.tsv")])
+    main(["predict", *common, "--shifts=-16,-8,0,8,16", "--output", str(run / "p_shift.tsv")])
+    p0, zero, shifted = (pd.read_csv(run / f, sep="\t") for f in ("p0.tsv", "p_zero.tsv", "p_shift.tsv"))
+    columns = [f"p_{c}" for c in CONTEXTS]
+    np.testing.assert_allclose(zero[columns], p0[columns])
+    assert (zero.shift_sd_max == 0).all() and (shifted.shift_sd_max > 0).all()
+    assert not np.allclose(shifted[columns], p0[columns])
+
+
+def test_v2_configs_run(workspace, tracks):
+    """configs/regressor_v2.yaml and classifier_v2.yaml train end to end (compile off on CPU)."""
+    out = workspace / "runs_v2_configs"
+    main(["train-regressor", "--config", str(ROOT / "configs/regressor_v2.yaml"),
+          *overrides(repository_config("regression", workspace, output=str(out / "regressors"), tracks=str(tracks))
+                     + TINY_REGRESSOR + ["training.compile=false"])])
+    main(["train-classifier", "--config", str(ROOT / "configs/classifier_v2.yaml"), "--seed", "7",
+          *overrides(repository_config("classification", workspace, regressors=str(out / "regressors"),
+                                       output=str(out / "classifiers")) + TINY_CLASSIFIER)])
+    assert (out / "classifiers/cnn_pretrained_7/best_model.pt").is_file()

@@ -55,7 +55,16 @@ def cmd_predict(args) -> None:
         raise SystemExit("Give either --fasta or --bed (with --genome)")
     if args.bed and not args.genome:
         raise SystemExit("--bed needs --genome")
-    names, codes = sequences_from_fasta(args.fasta) if args.fasta else sequences_from_bed(args.bed, args.genome)
+    if args.shifts and not args.bed:
+        raise SystemExit("--shifts needs --bed (windows are moved along the genome)")
+    if args.shifts:
+        from .io import read_fasta
+        offsets = [int(v) for v in args.shifts.split(",")]
+        genome, _ = read_fasta(args.genome)
+        encoded = [sequences_from_bed(args.bed, args.genome, offset, genome) for offset in offsets]
+        names, codes = encoded[0][0], [c for _, c in encoded]
+    else:
+        names, codes = sequences_from_fasta(args.fasta) if args.fasta else sequences_from_bed(args.bed, args.genome)
     predict(args.checkpoint, names, codes, args.output, calibration=args.calibration, device_name=args.device)
 
 
@@ -139,6 +148,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_argument("--genome", type=Path, help="genome FASTA for --bed (e.g. dm6.fa)")
     sub.add_argument("--output", type=Path, required=True, help="output TSV")
     sub.add_argument("--calibration", type=Path, help="default: calibration.json next to the checkpoint")
+    sub.add_argument("--shifts", help="with --bed: comma-separated window offsets in bp to average over, "
+                                      "e.g. --shifts=-16,-8,0,8,16 (note the =); adds a shift_sd_max column")
     sub.add_argument("--device", default="auto")
 
     sub = add("manuscript", cmd_manuscript, "list (or run) every training run in the manuscript")

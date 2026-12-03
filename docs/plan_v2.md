@@ -37,17 +37,39 @@ Evidence for each decision comes from local pilots on a sample of the chrX fold
 
 ## 3. Code changes (this branch)
 
-| Change | Where | Default |
+All implemented and tested (`pytest`: 51 tests, CPU). Defaults reproduce the manuscript.
+
+| Change | Where | Config key (default) |
 | --- | --- | --- |
 | Four chromosome-block fold configs | `configs/folds/fold_*.yaml` | - |
-| Cosine decay to ~0 | scheduler keys already exist (`post_warmup_*`) | manuscript schedule |
-| EMA of weights (evaluated, saved, resumable) | `training/regressor.py`, `training.ema_decay` | off |
-| Strand-consistency penalty | `training/regressor.py`, `training.rc_consistency_weight` | 0 |
-| Fast path (plain batch norm and fixed slices for unpadded input; no per-step host syncs), optional `torch.compile` | `models/layers.py`, `training/regressor.py` | numerically equivalent, tested |
-| Base-resolution, genome-wide target tracks (memory-mapped, float16, shared by all folds) | `data/profiles.py`, `prepare-data` | not written unless asked |
-| Random shifts of input and targets | `data/regression.py`, `training.max_shift_bp` | 0 |
-| Prediction averaged over shifts and strands | `predict.py`, `--shifts` | strands only |
+| Cosine decay to 0 | existing scheduler | `post_warmup_decay_epochs: 39`, `post_warmup_learning_rate: 0` |
+| EMA of weights (evaluated, saved, in the restart checkpoint) | `training/regressor.py` | `training.ema_decay` (0 = off) |
+| Strand-consistency penalty, regressor | `training/regressor.py` | `training.rc_consistency_weight` (0) |
+| Strand-consistency penalty, classifier | `training/classifier.py` | `training.rc_consistency_weight` (0) |
+| Fast path: plain batch norm and fixed slices for unpadded input, device-side loss accumulation | `models/layers.py` (`set_unpadded`), both trainers | `training.fast_path` (false) |
+| `torch.compile` of the training forward | `training/regressor.py` | `training.compile` (false) |
+| Base-resolution genome-wide tracks (uint8 sequence, float16 signal, ~4.5 GB, shared by all folds) | `data/tracks.py`, `epm prepare-data --only tracks` | `tracks` (not built by default) |
+| Random 1-bp shifts of input and targets, clamped to the window's split region | `data/regression.py` (`ShiftedProfileDataset`) | `training.max_shift_bp` (0) |
+| Prediction averaged over window offsets, with a stability column | `predict.py`, `epm predict --bed ... --shifts=-16,-8,0,8,16` | - |
 | New recipe | `configs/regressor_v2.yaml`, `configs/classifier_v2.yaml` | - |
+
+Tests added: fast path equals the masked path (outputs, gradients, batch-norm statistics; all five
+architectures, train and eval); shifted windows equal the reference and bigWig bin means at the
+shifted position; EMA weights are what gets saved and resumed; v2 configs train end to end;
+shift-averaged prediction with offset 0 equals plain prediction.
+
+Usage for one fold:
+
+```bash
+epm prepare-data --config configs/folds/fold_chr3R.yaml --only tracks       # once, all folds
+epm prepare-data --config configs/folds/fold_chr3R.yaml                     # per fold
+epm train-regressor --config configs/regressor_v2.yaml
+epm train-classifier --config configs/classifier_v2.yaml
+epm calibrate runs_v2/fold_chr3R/classifiers/cnn_pretrained_20260914
+```
+
+Still to do: fix `loss.auxiliary_weight` and the classifier `rc_consistency_weight` from pilot
+round 2; check on CUDA that `compile` works with deterministic algorithms and measure speed.
 
 ## 4. Cross-fitting
 

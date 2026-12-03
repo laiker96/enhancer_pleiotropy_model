@@ -11,6 +11,7 @@
 
 atlas: atlas/drosophila_ccre_regulatory_analysis_bundle_v4
 output: data_folds/fold_chrX     # writes <output>/regression and <output>/classification
+tracks: data/tracks                # base-resolution tracks (prepare-data --only tracks), shared by all folds
 
 inputs:
   reference_fasta: ${atlas}/reference/dm6.fa

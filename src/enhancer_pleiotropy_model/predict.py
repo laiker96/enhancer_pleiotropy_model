@@ -22,16 +22,18 @@ def sequences_from_fasta(path: Path) -> tuple[list[str], np.ndarray]:
     return order, _encode([records[name] for name in order])
 
 
-def sequences_from_bed(bed: Path, genome_fasta: Path) -> tuple[list[str], np.ndarray]:
-    """2,048-bp windows centred on each BED interval (name column used as the ID when present)."""
-    genome, _ = read_fasta(genome_fasta)
+def sequences_from_bed(bed: Path, genome_fasta: Path, offset: int = 0, genome: dict | None = None
+                       ) -> tuple[list[str], np.ndarray]:
+    """2,048-bp windows centred on each BED interval, moved by ``offset`` bp (name column used as the ID)."""
+    if genome is None:
+        genome, _ = read_fasta(genome_fasta)
     names, sequences = [], []
     with open_text(bed) as handle:
         for fields in csv.reader(handle, delimiter="\t"):
             if not fields or fields[0].startswith(("#", "track", "browser")):
                 continue
             chrom, start, end = fields[0], int(fields[1]), int(fields[2])
-            left = (start + end) // 2 - INPUT_BP // 2
+            left = (start + end) // 2 - INPUT_BP // 2 + offset
             if chrom not in genome or left < 0 or left + INPUT_BP > len(genome[chrom]):
                 raise ValueError(f"{chrom}:{start}-{end} cannot be extended to {INPUT_BP} bp")
             names.append(fields[3] if len(fields) > 3 else f"{chrom}:{start}-{end}")
@@ -46,15 +48,23 @@ def _encode(sequences: list[str]) -> np.ndarray:
     return codes.reshape(len(sequences), INPUT_BP)
 
 
-def predict(checkpoint: Path, names: list[str], codes: np.ndarray, output: Path, *,
+def predict(checkpoint: Path, names: list[str], codes: np.ndarray | list[np.ndarray], output: Path, *,
             calibration: Path | None = None, device_name: str = "auto", batch_size: int = 64) -> Path:
+    """Strand-averaged probabilities. ``codes`` may be a list of arrays, one per window offset: the
+    probabilities are then averaged over offsets and ``shift_sd_max`` (largest per-context standard
+    deviation across offsets, before calibration) reports how stable each prediction is."""
     from .models import load_classifier
     from .training.classifier import predict_probabilities
     from .training.common import resolve_device
 
     device = resolve_device(device_name)
     model, _ = load_classifier(checkpoint)
-    probabilities = predict_probabilities(model.to(device), codes, device, batch_size, half=False)
+    model = model.to(device)
+    shifted = isinstance(codes, list)
+    per_offset = np.stack([predict_probabilities(model, c, device, batch_size, half=False)
+                           for c in (codes if shifted else [codes])])
+    probabilities = per_offset.mean(axis=0)
+    spread = per_offset.std(axis=0).max(axis=1)
     calibration = calibration or (Path(checkpoint).parent / "calibration.json")
     calibrated = Path(calibration).is_file()
     if calibrated:
@@ -63,8 +73,8 @@ def predict(checkpoint: Path, names: list[str], codes: np.ndarray, output: Path,
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", newline="") as handle:
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["id", *(f"p_{c}" for c in CONTEXTS), "predicted_breadth"])
-        for name, row in zip(names, probabilities, strict=True):
-            writer.writerow([name, *(f"{v:.6f}" for v in row), f"{row.sum():.6f}"])
+        writer.writerow(["id", *(f"p_{c}" for c in CONTEXTS), "predicted_breadth"] + (["shift_sd_max"] if shifted else []))
+        for name, row, sd in zip(names, probabilities, spread, strict=True):
+            writer.writerow([name, *(f"{v:.6f}" for v in row), f"{row.sum():.6f}"] + ([f"{sd:.6f}"] if shifted else []))
     print(f"wrote {len(names)} predictions ({'calibrated' if calibrated else 'uncalibrated'}) to {output}")
     return output
