@@ -224,3 +224,15 @@ def test_train_regressor_with_shifts(workspace, tracks):
                                        tracks=str(tracks))
                      + TINY_REGRESSOR + ["training.max_shift_bp=64", "training.fast_path=true"])])
     assert (workspace / "runs/regressors_shift/cnn/best_model.pt").is_file()
+
+
+def test_train_classifier_v2_options(workspace):
+    """Classifier fine-tuning from the v2 regressor with the strand penalty and the fast path."""
+    if not (workspace / "runs/regressors_v2/cnn/best_model.pt").is_file():
+        test_train_regressor_v2_options(workspace)
+    main(["train-classifier", "--config", str(ROOT / "configs/classifier.yaml"), "--architecture", "cnn",
+          "--init", "pretrained", "--seed", "5",
+          *overrides(repository_config("classification", workspace, regressors=str(workspace / "runs/regressors_v2"),
+                                       output=str(workspace / "runs/classifiers_v2"))
+                     + TINY_CLASSIFIER + ["training.rc_consistency_weight=0.05", "training.fast_path=true"])])
+    assert (workspace / "runs/classifiers_v2/cnn_pretrained_5/best_model.pt").is_file()

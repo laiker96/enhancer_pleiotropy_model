@@ -20,7 +20,7 @@ from ..constants import CONTEXTS
 from ..data.background import background_epoch, background_slice, load_background
 from ..data.enhancers import load_split
 from ..io import sha256_file, write_json
-from ..models import MANUSCRIPT_READOUT, make_classifier
+from ..models import MANUSCRIPT_READOUT, make_classifier, set_unpadded
 from .classification_metrics import background_metrics, summarize
 from .common import atomic_torch_save, capture_rng_state, resolve_device, restore_rng_state
 
@@ -89,6 +89,10 @@ def train_classifier(config: dict[str, Any], *, resume: bool = False) -> Path:
                 "training": t, "data_audit_sha256": sha256_file(data / "audit.json"),
                 "parent_sha256": sha256_file(parent) if parent else None}
     model = make_classifier(architecture, readout, seed, train["labels"].mean(0), parent).to(device)
+    # Model-v2 options; off by default (manuscript behaviour).
+    if t.get("fast_path", False):
+        set_unpadded(model)
+    rc_weight = float(t.get("rc_consistency_weight") or 0)
     head = list(model.head.parameters())
     encoder = [p for name, p in model.named_parameters() if not name.startswith("head.")]
     lr = float(t["max_learning_rate"])
@@ -150,7 +154,13 @@ def train_classifier(config: dict[str, Any], *, resume: bool = False) -> Path:
                 group["lr"] = base * lr_multiplier(state["updates"], batches, epochs)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device.type, dtype=torch.float16, enabled=half):
-                loss = F.binary_cross_entropy_with_logits(model(x).float(), y)
+                if rc_weight:  # both strands; penalise logit differences between them
+                    logits = model(torch.cat((x, x.flip((1, 2))))).float()
+                    forward, reverse_logits = logits[:len(x)], logits[len(x):]
+                    loss = (F.binary_cross_entropy_with_logits(logits, torch.cat((y, y)))
+                            + rc_weight * (forward - reverse_logits).abs().mean())
+                else:
+                    loss = F.binary_cross_entropy_with_logits(model(x).float(), y)
             if not torch.isfinite(loss):
                 raise FloatingPointError("Non-finite classifier loss")
             scaler.scale(loss).backward()
