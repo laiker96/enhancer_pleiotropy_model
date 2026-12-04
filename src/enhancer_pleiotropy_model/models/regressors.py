@@ -25,7 +25,7 @@ from torch.nn import functional as F
 
 from ..constants import ATAC_BINS, CONTEXTS, H3K27AC_BINS, H3K27AC_OUTPUT_POOL_SIZE, INPUT_BP
 from .layers import (ConvolutionalStem, DilatedBlock, RelativeTransformerBlock, downsample_mask,
-                     inverse_soft_clip, profile_head, soft_clip)
+                     inverse_soft_clip, profile_head, set_unpadded, soft_clip)
 
 FILTERS = (96, 128, 160, 192)
 KERNELS = (15, 5, 5, 5)
@@ -116,6 +116,108 @@ class CNNRegressor(AttentionRegressor):
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self.transformer = nn.ModuleList(DilatedBlock(d, dropout=kwargs.get("dropout", .1)) for d in DILATIONS)
+
+    def encode(self, one_hot: torch.Tensor, attention_mask: torch.Tensor, atac_target_mask: torch.Tensor):
+        if self.unpadded:
+            hidden = one_hot
+            for block in self.convolutional_body.blocks:
+                hidden, _ = block(hidden, None)
+            for block in self.transformer:
+                hidden = block.forward_ncl(hidden)
+            return hidden.transpose(1, 2), None, None
+        return super().encode(one_hot, attention_mask, atac_target_mask)
+
+
+class ConditionedCNNRegressor(CNNRegressor):
+    """Tissue-conditioned CNN regressor with FiLM modulation in dilated (and optional stem) blocks."""
+
+    eval_batch_size = 32
+
+    def __init__(self, output_scaling: dict[str, list[float]] | None = None,
+                 condition_stem: bool = False, **kwargs) -> None:
+        super().__init__(output_scaling=output_scaling, **kwargs)
+        width = FILTERS[-1]
+        head_dropout = kwargs.get("head_dropout", 0.1)
+        self.condition = nn.Embedding(self.context_count, 32)
+        self.film = self.make_film([width] * len(self.transformer))
+        self.atac_head = profile_head(width, 1, head_dropout)
+        self.h3k27ac_head = profile_head(width, 1, head_dropout)
+        self.stem_film = self.make_film(FILTERS[:-1] if condition_stem else ())
+        set_unpadded(self)
+
+    def make_film(self, widths) -> nn.ModuleList:
+        layers = nn.ModuleList(nn.Linear(self.condition.embedding_dim, 2 * width) for width in widths)
+        for layer in layers:
+            nn.init.normal_(layer.weight, std=0.01)
+            nn.init.zeros_(layer.bias)
+        return layers
+
+    @staticmethod
+    def modulate_ncl(hidden: torch.Tensor, film: nn.Linear, context_weights: torch.Tensor) -> torch.Tensor:
+        gain, bias = film(context_weights).chunk(2, dim=-1)
+        if context_weights.ndim == 2:
+            return hidden * (1 + gain[None, :, :, None]) + bias[None, :, :, None]
+        return hidden * (1 + gain.unsqueeze(-1)) + bias.unsqueeze(-1)
+
+    def initialize_output_means(self, atac_means: np.ndarray, h3k27ac_means: np.ndarray) -> None:
+        for assay, means, head in (("atac", atac_means, self.atac_head),
+                                   ("h3k27ac", h3k27ac_means, self.h3k27ac_head)):
+            values = torch.as_tensor(means)
+            if self.output_scaling is not None:
+                values = soft_clip(values / getattr(self, f"{assay}_output_means"))
+            self._initialize_head_means(head, values.mean().reshape(1))
+
+    def _unscale(self, outputs, contexts=None):
+        if self.output_scaling is None:
+            return outputs
+        scaled = []
+        for assay, values in zip(("atac", "h3k27ac"), outputs, strict=True):
+            means = getattr(self, f"{assay}_output_means")
+            if contexts is not None:
+                means = means[contexts]
+                if means.ndim == 2:
+                    means = means.unsqueeze(1)
+            scaled.append(inverse_soft_clip(values) * means)
+        return tuple(scaled)
+
+    def encode_stem(self, one_hot: torch.Tensor, attention_mask: torch.Tensor | None = None,
+                    context_weights: torch.Tensor | None = None) -> torch.Tensor:
+        if context_weights is None:
+            context_weights = self.condition.weight
+        blocks = self.convolutional_body.blocks
+        hidden, _ = blocks[0](one_hot, None)
+        if not self.stem_film:
+            for block in blocks[1:]:
+                hidden, _ = block(hidden, None)
+            return hidden.unsqueeze(1)
+
+        batch = hidden.shape[0]
+        n_contexts = context_weights.shape[-2]
+        hidden = hidden.unsqueeze(1)
+        for film, block in zip(self.stem_film, blocks[1:], strict=True):
+            conditioned = self.modulate_ncl(hidden, film, context_weights)
+            sequence = conditioned.reshape(batch * n_contexts, conditioned.shape[2], conditioned.shape[3])
+            sequence, _ = block(sequence, None)
+            hidden = sequence.reshape(batch, n_contexts, sequence.shape[1], sequence.shape[2])
+        return hidden
+
+    def forward(self, one_hot, attention_mask=None, atac_target_mask=None, h3k27ac_target_mask=None, contexts=None):
+        context_weights = self.condition.weight if contexts is None else self.condition.weight[contexts]
+        n_contexts = context_weights.shape[-2]
+        hidden = self.encode_stem(one_hot, attention_mask, context_weights)
+        batch, _, width, positions = hidden.shape
+        for film, block in zip(self.film, self.transformer, strict=True):
+            conditioned = self.modulate_ncl(hidden, film, context_weights)
+            sequence = conditioned.reshape(batch * n_contexts, width, positions)
+            hidden = block.forward_ncl(sequence).reshape(batch, n_contexts, width, positions)
+
+        atac = hidden[..., ATAC_SLICE].transpose(-1, -2)
+        h3 = hidden[..., H3K27AC_SLICE]
+        pool = self.h3k27ac_output_pool_size
+        h3 = h3.reshape(batch, n_contexts, width, h3.shape[-1] // pool, pool).mean(dim=-1).transpose(-1, -2)
+        atac = F.softplus(self.atac_head(atac).squeeze(-1).transpose(1, 2))
+        h3 = F.softplus(self.h3k27ac_head(h3).squeeze(-1).transpose(1, 2))
+        return self._unscale((atac, h3), contexts=contexts)
 
 
 class DenseRegressor(AttentionRegressor):

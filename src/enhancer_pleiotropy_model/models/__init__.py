@@ -10,7 +10,7 @@ from ..constants import CONTEXTS
 from .classifiers import MANUSCRIPT_READOUT, READOUTS, classifier_class
 from .enhancernet import EnhancerNetAttentionRegressor, EnhancerNetCNNRegressor
 from .layers import set_unpadded
-from .regressors import AttentionRegressor, CNNRegressor, DenseRegressor
+from .regressors import AttentionRegressor, CNNRegressor, ConditionedCNNRegressor, DenseRegressor
 
 REGRESSORS = {"cnn": CNNRegressor, "attention": AttentionRegressor, "dense": DenseRegressor,
               "enhancernet_cnn": EnhancerNetCNNRegressor,
@@ -27,8 +27,8 @@ _LEGACY_REGRESSOR_NAMES = {
 }
 _LEGACY_READOUTS = {"retained_assay_hidden_v1": "assay_heads", "legacy": "new_head"}
 
-__all__ = ["ARCHITECTURES", "READOUTS", "MANUSCRIPT_READOUT", "make_regressor", "load_regressor",
-           "make_classifier", "load_classifier", "use_interleaved_dilation", "set_unpadded"]
+__all__ = ["ARCHITECTURES", "READOUTS", "MANUSCRIPT_READOUT", "ConditionedCNNRegressor", "make_regressor",
+           "load_regressor", "make_classifier", "load_classifier", "use_interleaved_dilation", "set_unpadded"]
 
 
 def use_interleaved_dilation(model, enabled: bool = True):

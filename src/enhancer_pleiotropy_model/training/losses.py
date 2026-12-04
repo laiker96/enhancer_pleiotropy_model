@@ -58,10 +58,14 @@ class AlphaGenomeProfileLoss(nn.Module):
         self.cross_context_weight = cross_context_weight
         self.auxiliary_weight = auxiliary_weight
 
-    def components(self, predictions: torch.Tensor, labels: torch.Tensor) -> dict[str, torch.Tensor]:
+    def components(self, predictions: torch.Tensor, labels: torch.Tensor,
+                   contexts: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
         predictions, labels = predictions.float(), labels.float()
-        predicted = soft_clip(predictions / self.track_means)
-        observed = soft_clip(labels / self.track_means)
+        means = self.track_means if contexts is None else self.track_means[contexts]
+        if means.ndim == 2:
+            means = means.unsqueeze(1)
+        predicted = soft_clip(predictions / means)
+        observed = soft_clip(labels / means)
         predicted_total = predicted.sum(dim=1, keepdim=True)
         observed_total = observed.sum(dim=1, keepdim=True)
         count = poisson_deviance_half(predicted_total, observed_total) / self.bins
@@ -69,12 +73,13 @@ class AlphaGenomeProfileLoss(nn.Module):
         predicted_context, observed_context = predicted.mean(dim=1), observed.mean(dim=1)
         predicted_across = predicted_context.sum(dim=-1, keepdim=True)
         observed_across = observed_context.sum(dim=-1, keepdim=True)
-        cross_count = poisson_deviance_half(predicted_across, observed_across) / len(self.track_means)
+        cross_count = poisson_deviance_half(predicted_across, observed_across) / means.shape[-1]
         cross_distribution = -(observed_context * torch.log(
             predicted_context / (predicted_across + EPSILON) + EPSILON)).mean()
         profile = count + self.positional_weight * positional
         auxiliary = cross_count + self.cross_context_weight * cross_distribution
         return {"profile": profile, "auxiliary": auxiliary, "total": profile + self.auxiliary_weight * auxiliary}
 
-    def forward(self, predictions: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-        return self.components(predictions, labels)["total"]
+    def forward(self, predictions: torch.Tensor, labels: torch.Tensor,
+                contexts: torch.Tensor | None = None) -> torch.Tensor:
+        return self.components(predictions, labels, contexts=contexts)["total"]

@@ -88,11 +88,19 @@ class SoftmaxPooling1d(nn.Module):
 
     def forward(self, hidden: torch.Tensor, attention_mask: torch.Tensor):
         if self.unpadded:
+            next_mask = None if attention_mask is None else attention_mask[:, ::self.pool_size]
+            if self.pool_size == 2:
+                left, right = hidden[..., ::2], hidden[..., 1::2]
+                difference = left.float() - right.float()
+                weight = torch.sigmoid(difference * self.logit_scale.view(1, -1, 1))
+                # The common logit bias cancels in 2-way softmax; keep its zero gradient for optimizer parity.
+                pooled = right.float() + difference * weight + self.logit_bias.view(1, -1, 1) * 0.0
+                return pooled.to(dtype=hidden.dtype), next_mask
             batch, channels, length = hidden.shape
             grouped_hidden = hidden.reshape(batch, channels, length // self.pool_size, self.pool_size)
             logits = grouped_hidden * self.logit_scale.view(1, channels, 1, 1) + self.logit_bias.view(1, channels, 1, 1)
             weights = torch.softmax(logits.float(), dim=-1).to(dtype=hidden.dtype)
-            return (weights * grouped_hidden).sum(dim=-1), attention_mask[:, ::self.pool_size]
+            return (weights * grouped_hidden).sum(dim=-1), next_mask
         remainder = hidden.shape[-1] % self.pool_size
         if remainder:
             padding = self.pool_size - remainder
@@ -224,6 +232,15 @@ def interleaved_conv1d(values: torch.Tensor, convolution: nn.Conv1d) -> torch.Te
     return outputs.permute(0, 2, 3, 1).reshape(batch, convolution.out_channels, -1)[..., :length]
 
 
+def layer_norm_ncl(hidden: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor, eps: float) -> torch.Tensor:
+    """Per-position LayerNorm over channel dim=1 for [batch, channels, length] tensors."""
+    values = hidden.float()
+    centered = values - values.mean(dim=1, keepdim=True)
+    variance = centered.square().mean(dim=1, keepdim=True)
+    normalized = centered * torch.rsqrt(variance + eps)
+    return (normalized * weight.float().view(1, -1, 1) + bias.float().view(1, -1, 1)).to(dtype=hidden.dtype)
+
+
 class DilatedBlock(nn.Module):
     """Pre-norm residual dilated convolution: x + Dropout(GELU(Conv_k3,d(LN(x))))."""
 
@@ -235,6 +252,12 @@ class DilatedBlock(nn.Module):
         self.conv = nn.Conv1d(dimension, dimension, 3, padding=dilation, dilation=dilation)
         self.dropout = nn.Dropout(dropout)
         self.interleaved = False  # inference switch, see interleaved_conv1d; training uses native dilation
+
+    def forward_ncl(self, hidden: torch.Tensor) -> torch.Tensor:
+        """Unpadded residual dilated block in channel-first [batch, channels, length] layout."""
+        values = layer_norm_ncl(hidden, self.norm.weight, self.norm.bias, self.norm.eps)
+        values = interleaved_conv1d(values, self.conv) if self.interleaved else self.conv(values)
+        return hidden + self.dropout(F.gelu(values))
 
     def forward(self, hidden: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         if self.unpadded:

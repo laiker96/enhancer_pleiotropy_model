@@ -2,9 +2,12 @@ import pytest
 import torch
 
 from enhancer_pleiotropy_model.data.regression import collate
-from enhancer_pleiotropy_model.models import (ARCHITECTURES, MANUSCRIPT_READOUT, load_classifier, make_classifier,
-                                              make_regressor, set_unpadded)
+from enhancer_pleiotropy_model.models import (ARCHITECTURES, MANUSCRIPT_READOUT, ConditionedCNNRegressor, load_classifier,
+                                              make_classifier, make_regressor, set_unpadded)
+from enhancer_pleiotropy_model.models.regressors import ATAC_SLICE, H3K27AC_SLICE
 from enhancer_pleiotropy_model.training.common import atomic_torch_save
+from enhancer_pleiotropy_model.training.losses import AlphaGenomeProfileLoss
+from enhancer_pleiotropy_model.training.regressor import total_loss
 
 PREVALENCE = [.3] * 8
 
@@ -115,3 +118,125 @@ def test_unpadded_fast_path_classifier(architecture):
     fast = set_unpadded(copy.deepcopy(model))
     x = batch(3)["one_hot"]
     torch.testing.assert_close(fast(x), model(x), rtol=1e-4, atol=1e-5)
+
+
+def _reference_conditioned_forward(model, one_hot, attention_mask):
+    import torch.nn.functional as F
+
+    def modulate(hidden, film):
+        gain, bias = film(model.condition.weight).chunk(2, dim=-1)
+        return hidden * (1 + gain[None, :, None]) + bias[None, :, None]
+
+    blocks = model.convolutional_body.blocks
+    hidden, mask = blocks[0](one_hot, attention_mask)
+    if not model.stem_film:
+        for block in blocks[1:]:
+            hidden, mask = block(hidden, mask)
+        hidden = hidden.transpose(1, 2).unsqueeze(1)
+    else:
+        batch, channels, positions = hidden.shape
+        n_contexts = model.context_count
+        hidden = hidden.reshape(batch, 1, channels, positions)
+        mask = mask.repeat_interleave(n_contexts, dim=0)
+        for film, block in zip(model.stem_film, blocks[1:], strict=True):
+            conditioned = modulate(hidden.transpose(-1, -2), film).transpose(-1, -2)
+            sequence = conditioned.reshape(batch * n_contexts, conditioned.shape[-2], conditioned.shape[-1])
+            sequence, mask = block(sequence, mask)
+            hidden = sequence.reshape(batch, n_contexts, sequence.shape[-2], sequence.shape[-1])
+        hidden = hidden.transpose(-1, -2)
+
+    batch, _, positions, width = hidden.shape
+    n_contexts = model.context_count
+    dilated_mask = mask if model.stem_film else mask.repeat_interleave(n_contexts, dim=0)
+    for film, block in zip(model.film, model.transformer, strict=True):
+        conditioned = modulate(hidden, film)
+        sequence = conditioned.reshape(batch * n_contexts, positions, width)
+        hidden = block(sequence, dilated_mask).reshape(batch, n_contexts, positions, width)
+
+    atac = hidden[:, :, ATAC_SLICE]
+    h3 = hidden[:, :, H3K27AC_SLICE]
+    pool = model.h3k27ac_output_pool_size
+    h3 = h3.reshape(batch, n_contexts, h3.shape[2] // pool, pool, width).mean(dim=3)
+    atac = F.softplus(model.atac_head(atac).squeeze(-1).transpose(1, 2))
+    h3 = F.softplus(model.h3k27ac_head(h3).squeeze(-1).transpose(1, 2))
+    return model._unscale((atac, h3))
+
+
+@pytest.mark.parametrize("condition_stem", [False, True])
+@pytest.mark.parametrize("train", [False, True])
+def test_conditioned_cnn_matches_reference(condition_stem, train):
+    import copy
+    import numpy as np
+
+    torch.manual_seed(7)
+    scaling = {"atac": [1.2] * 8, "h3k27ac": [1.8] * 8}
+    model = ConditionedCNNRegressor(scaling, condition_stem=condition_stem, dropout=0.0, head_dropout=0.0)
+    ref = set_unpadded(copy.deepcopy(model), False)
+    model.train(train)
+    ref.train(train)
+
+    b = batch(2)
+    x = torch.cat((b["one_hot"], b["one_hot"].flip((1, 2))))
+    m = torch.cat((b["attention_mask"], b["attention_mask"].flip(1)))
+    targets = (torch.rand(len(x), 32, 8), torch.rand(len(x), 24, 8))
+    criteria = tuple(AlphaGenomeProfileLoss(np.array(scaling[a], np.float32), bins=bins, auxiliary_weight=1.0)
+                     for a, bins in (("atac", 32), ("h3k27ac", 24)))
+
+    model.zero_grad(set_to_none=True)
+    ref.zero_grad(set_to_none=True)
+    out_fast = model(x, m, m, m)
+    out_ref = _reference_conditioned_forward(ref, x, m)
+    for f, r in zip(out_fast, out_ref, strict=True):
+        torch.testing.assert_close(f, r, rtol=1e-4, atol=1e-5)
+
+    def combined_loss(preds):
+        loss, _ = total_loss(preds, targets, criteria)
+        half = len(x) // 2
+        cons = sum((torch.log1p(p[:half]) - torch.log1p(p[half:].flip(1))).abs().mean() for p in preds)
+        return loss + 0.5 * cons
+
+    loss_fast = combined_loss(out_fast)
+    loss_ref = combined_loss(out_ref)
+    torch.testing.assert_close(loss_fast, loss_ref, rtol=1e-4, atol=1e-5)
+    loss_fast.backward()
+    loss_ref.backward()
+    for (name, p_fast), (_, p_ref) in zip(model.named_parameters(), ref.named_parameters(), strict=True):
+        assert (p_fast.grad is None) == (p_ref.grad is None), name
+        if p_fast.grad is not None:
+            torch.testing.assert_close(p_fast.grad, p_ref.grad, rtol=1e-3, atol=1e-6, msg=name)
+    for (name, b_fast), (_, b_ref) in zip(model.named_buffers(), ref.named_buffers(), strict=True):
+        torch.testing.assert_close(b_fast, b_ref, rtol=1e-4, atol=1e-6, msg=name)
+
+
+@pytest.mark.parametrize("condition_stem", [False, True])
+def test_conditioned_cnn_context_subsampling(condition_stem):
+    import numpy as np
+
+    torch.manual_seed(11)
+    scaling = {"atac": np.linspace(1.0, 2.0, 8).tolist(), "h3k27ac": np.linspace(1.2, 2.5, 8).tolist()}
+    model = ConditionedCNNRegressor(scaling, condition_stem=condition_stem, dropout=0.0, head_dropout=0.0).eval()
+    b = batch(2)
+    full_a, full_h = model(b["one_hot"], b["attention_mask"], b["atac_target_mask"], b["h3k27ac_target_mask"])
+
+    ctx_1d = torch.tensor([0, 3, 5, 7])
+    sub_a, sub_h = model(b["one_hot"], contexts=ctx_1d)
+    torch.testing.assert_close(sub_a, full_a[:, :, ctx_1d], rtol=1e-5, atol=1e-6)
+    torch.testing.assert_close(sub_h, full_h[:, :, ctx_1d], rtol=1e-5, atol=1e-6)
+
+    ctx_2d = torch.tensor([[0, 2, 4, 6], [1, 3, 5, 7]])
+    sub_a2, sub_h2 = model(b["one_hot"], contexts=ctx_2d)
+    for row in range(2):
+        torch.testing.assert_close(sub_a2[row], full_a[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
+        torch.testing.assert_close(sub_h2[row], full_h[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
+
+    model.train()
+    criteria = tuple(AlphaGenomeProfileLoss(np.array(scaling[a], np.float32), bins=bins, auxiliary_weight=1.0)
+                     for a, bins in (("atac", 32), ("h3k27ac", 24)))
+    for ctx in (ctx_1d, ctx_2d):
+        model.zero_grad(set_to_none=True)
+        preds = model(b["one_hot"], contexts=ctx)
+        targets = (torch.rand_like(preds[0]), torch.rand_like(preds[1]))
+        loss, _ = total_loss(preds, targets, criteria, contexts=ctx)
+        assert torch.isfinite(loss)
+        loss.backward()
+        assert any(p.grad is not None for p in model.parameters())

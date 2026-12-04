@@ -117,8 +117,8 @@ def batch_tensors(batch: dict, device: torch.device):
     return tuple(batch[name].to(device, non_blocking=True) for name in names)
 
 
-def total_loss(predictions, labels, criteria) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-    per_assay = {assay: criterion.components(prediction, target)["total"]
+def total_loss(predictions, labels, criteria, contexts=None) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    per_assay = {assay: criterion.components(prediction, target, contexts=contexts)["total"]
                  for assay, prediction, target, criterion in zip(ASSAYS, predictions, labels, criteria, strict=True)}
     return sum(per_assay.values()), per_assay
 
