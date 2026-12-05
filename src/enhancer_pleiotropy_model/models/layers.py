@@ -269,6 +269,48 @@ class DilatedBlock(nn.Module):
         return (hidden + self.dropout(F.gelu(values))) * mask.unsqueeze(-1)
 
 
+class AssayCrossAttentionBlock(nn.Module):
+    """Pre-norm multi-head cross-attention with learned relative-position bias and FFN."""
+
+    def __init__(self, dimension: int, query_positions: tuple[int, ...],
+                 key_positions: tuple[int, ...], heads: int = 8, dropout: float = 0.1) -> None:
+        super().__init__()
+        if dimension % heads != 0:
+            raise ValueError(f"dimension ({dimension}) must be divisible by heads ({heads})")
+        diff = torch.tensor(query_positions, dtype=torch.long)[:, None] - torch.tensor(
+            key_positions, dtype=torch.long)[None, :]
+        max_dist = int(diff.abs().max().item())
+        self.register_buffer("relative_indices", diff + max_dist, persistent=False)
+        self.heads = heads
+        self.dropout_p = dropout
+        self.q_norm = nn.LayerNorm(dimension)
+        self.kv_norm = nn.LayerNorm(dimension)
+        self.q_proj = nn.Linear(dimension, dimension)
+        self.kv_proj = nn.Linear(dimension, 2 * dimension)
+        self.out_proj = nn.Linear(dimension, dimension)
+        self.relative_bias = nn.Embedding(2 * max_dist + 1, heads)
+        nn.init.zeros_(self.relative_bias.weight)
+        self.attn_dropout = nn.Dropout(dropout)
+        self.ffn_norm = nn.LayerNorm(dimension)
+        self.ffn = nn.Sequential(
+            nn.Linear(dimension, 2 * dimension), nn.GELU(), nn.Dropout(dropout),
+            nn.Linear(2 * dimension, dimension), nn.Dropout(dropout))
+
+    def forward(self, query: torch.Tensor, context: torch.Tensor) -> torch.Tensor:
+        n, lq, d = query.shape
+        lk = context.shape[1]
+        head_dim = d // self.heads
+        q = self.q_proj(self.q_norm(query)).reshape(n, lq, self.heads, head_dim).transpose(1, 2)
+        k, v = self.kv_proj(self.kv_norm(context)).reshape(n, lk, 2, self.heads, head_dim).unbind(dim=2)
+        k, v = k.transpose(1, 2), v.transpose(1, 2)
+        bias = self.relative_bias(self.relative_indices).permute(2, 0, 1).unsqueeze(0).to(dtype=q.dtype)
+        attended = F.scaled_dot_product_attention(
+            q, k, v, attn_mask=bias, dropout_p=self.dropout_p if self.training else 0.0)
+        attended = attended.transpose(1, 2).reshape(n, lq, d)
+        query = query + self.attn_dropout(self.out_proj(attended))
+        return query + self.ffn(self.ffn_norm(query))
+
+
 def profile_head(dimension: int, contexts: int, dropout: float) -> nn.Sequential:
     """LN -> Linear(2d) -> GELU -> Dropout -> Linear(contexts); softplus is applied by the model."""
     return nn.Sequential(nn.LayerNorm(dimension), nn.Linear(dimension, 2 * dimension), nn.GELU(),

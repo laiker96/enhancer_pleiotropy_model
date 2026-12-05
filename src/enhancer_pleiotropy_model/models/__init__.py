@@ -10,12 +10,14 @@ from ..constants import CONTEXTS
 from .classifiers import MANUSCRIPT_READOUT, READOUTS, classifier_class
 from .enhancernet import EnhancerNetAttentionRegressor, EnhancerNetCNNRegressor
 from .layers import set_unpadded
-from .regressors import AttentionRegressor, CNNRegressor, ConditionedCNNRegressor, DenseRegressor
+from .regressors import (FILTERS, AttentionRegressor, CNNRegressor, ConditionedCNNRegressor, DenseRegressor)
 
 REGRESSORS = {"cnn": CNNRegressor, "attention": AttentionRegressor, "dense": DenseRegressor,
               "enhancernet_cnn": EnhancerNetCNNRegressor,
-              "enhancernet_attention": EnhancerNetAttentionRegressor}
-ARCHITECTURES = tuple(REGRESSORS)
+              "enhancernet_attention": EnhancerNetAttentionRegressor,
+              "conditioned_cnn": ConditionedCNNRegressor}
+ARCHITECTURES = ("cnn", "attention", "dense", "enhancernet_cnn", "enhancernet_attention")
+REGRESSOR_ARCHITECTURES = tuple(REGRESSORS)
 
 # Architecture names stored in checkpoints written by the original research code.
 _LEGACY_REGRESSOR_NAMES = {
@@ -27,8 +29,9 @@ _LEGACY_REGRESSOR_NAMES = {
 }
 _LEGACY_READOUTS = {"retained_assay_hidden_v1": "assay_heads", "legacy": "new_head"}
 
-__all__ = ["ARCHITECTURES", "READOUTS", "MANUSCRIPT_READOUT", "ConditionedCNNRegressor", "make_regressor",
-           "load_regressor", "make_classifier", "load_classifier", "use_interleaved_dilation", "set_unpadded"]
+__all__ = ["ARCHITECTURES", "REGRESSOR_ARCHITECTURES", "READOUTS", "MANUSCRIPT_READOUT", "ConditionedCNNRegressor",
+           "make_regressor", "load_regressor", "make_classifier", "load_classifier", "use_interleaved_dilation",
+           "set_unpadded"]
 
 
 def use_interleaved_dilation(model, enabled: bool = True):
@@ -41,11 +44,33 @@ def use_interleaved_dilation(model, enabled: bool = True):
 
 
 def make_regressor(architecture: str, output_scaling: dict | None = None, dropout: float = .1,
-                   head_dropout: float = .1):
+                   head_dropout: float = .1, *, width_scale: float = 1.0,
+                   convolution_filters: tuple[int, ...] | list[int] | None = None,
+                   condition_stem: bool = False, assay_interaction: str = "none",
+                   assay_interaction_layers: int = 2):
     if architecture not in REGRESSORS:
-        raise ValueError(f"Unknown architecture {architecture!r}; choose from {ARCHITECTURES}")
+        raise ValueError(f"Unknown architecture {architecture!r}; choose from {REGRESSOR_ARCHITECTURES}")
+    if convolution_filters is not None:
+        filters = tuple(int(v) for v in convolution_filters)
+    elif width_scale != 1.0:
+        filters = tuple(int(round(f * float(width_scale))) for f in FILTERS)
+    else:
+        filters = None
+    extra = {}
+    if architecture == "conditioned_cnn":
+        extra.update(condition_stem=condition_stem, assay_interaction=assay_interaction,
+                     assay_interaction_layers=assay_interaction_layers)
+        if filters is not None:
+            extra["convolution_filters"] = filters
+    else:
+        if condition_stem or assay_interaction != "none":
+            raise ValueError("condition_stem and assay_interaction require architecture='conditioned_cnn'")
+        if filters is not None:
+            if architecture not in ("cnn", "attention"):
+                raise ValueError(f"convolution_filters/width_scale not supported for {architecture!r}")
+            extra["convolution_filters"] = filters
     return REGRESSORS[architecture](context_count=len(CONTEXTS), dropout=dropout, head_dropout=head_dropout,
-                                    output_scaling=output_scaling)
+                                    output_scaling=output_scaling, **extra)
 
 
 def _load(path: Path) -> dict:
@@ -63,7 +88,8 @@ def load_regressor(path: Path):
         architecture, scaling = meta, checkpoint.get("output_scaling")
     if tuple(checkpoint["contexts"]) != CONTEXTS:
         raise ValueError(f"{path}: unexpected context order")
-    model = make_regressor(architecture, scaling)
+    model_kwargs = dict(checkpoint.get("model_kwargs") or {})
+    model = make_regressor(architecture, scaling, **model_kwargs)
     model.load_state_dict(checkpoint["state_dict"], strict=True)
     checkpoint["architecture_name"] = architecture
     return model, checkpoint

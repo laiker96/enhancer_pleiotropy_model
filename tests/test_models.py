@@ -3,7 +3,7 @@ import torch
 
 from enhancer_pleiotropy_model.data.regression import collate
 from enhancer_pleiotropy_model.models import (ARCHITECTURES, MANUSCRIPT_READOUT, ConditionedCNNRegressor, load_classifier,
-                                              make_classifier, make_regressor, set_unpadded)
+                                              load_regressor, make_classifier, make_regressor, set_unpadded)
 from enhancer_pleiotropy_model.models.regressors import ATAC_SLICE, H3K27AC_SLICE
 from enhancer_pleiotropy_model.training.common import atomic_torch_save
 from enhancer_pleiotropy_model.training.losses import AlphaGenomeProfileLoss
@@ -229,6 +229,37 @@ def test_conditioned_cnn_context_subsampling(condition_stem):
         torch.testing.assert_close(sub_a2[row], full_a[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(sub_h2[row], full_h[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
 
+
+def test_conditioned_cnn_make_and_load_round_trip(tmp_path):
+    from enhancer_pleiotropy_model.constants import CONTEXTS
+
+    torch.manual_seed(23)
+    scaling = {"atac": [1.0] * 8, "h3k27ac": [1.5] * 8}
+    model_kwargs = {"width_scale": 1.5, "condition_stem": False, "assay_interaction": "h3_to_atac",
+                    "assay_interaction_layers": 2}
+    model = make_regressor("conditioned_cnn", scaling, **model_kwargs).eval()
+    assert model.convolution_filters == (144, 192, 240, 288)
+    assert model.assay_interaction == "h3_to_atac"
+    path = tmp_path / "best_model.pt"
+    atomic_torch_save({"kind": "regressor", "architecture": "conditioned_cnn", "contexts": list(CONTEXTS),
+                       "model_kwargs": model_kwargs, "output_scaling": scaling,
+                       "state_dict": model.state_dict()}, path)
+    loaded, checkpoint = load_regressor(path)
+    loaded.eval()
+    assert checkpoint["architecture_name"] == "conditioned_cnn"
+    assert loaded.convolution_filters == (144, 192, 240, 288)
+    assert loaded.assay_interaction == "h3_to_atac"
+    b = batch(2)
+    ref_a, ref_h = model(b["one_hot"], b["attention_mask"], b["atac_target_mask"], b["h3k27ac_target_mask"])
+    got_a, got_h = loaded(b["one_hot"], b["attention_mask"], b["atac_target_mask"], b["h3k27ac_target_mask"])
+    torch.testing.assert_close(got_a, ref_a)
+    torch.testing.assert_close(got_h, ref_h)
+
+    with pytest.raises(ValueError):
+        make_regressor("dense", scaling, width_scale=1.5)
+    with pytest.raises(ValueError):
+        make_regressor("cnn", scaling, assay_interaction="h3_to_atac")
+
     model.train()
     criteria = tuple(AlphaGenomeProfileLoss(np.array(scaling[a], np.float32), bins=bins, auxiliary_weight=1.0)
                      for a, bins in (("atac", 32), ("h3k27ac", 24)))
@@ -251,3 +282,71 @@ def test_conditioned_cnn_wider_filters():
     assert atac.shape == (2, 32, 8) and h3.shape == (2, 24, 8)
     (atac.sum() + h3.sum()).backward()
     assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
+
+
+@pytest.mark.parametrize("assay_interaction", ["h3_to_atac", "bidirectional"])
+def test_conditioned_cnn_assay_interaction(assay_interaction):
+    import numpy as np
+
+    torch.manual_seed(17)
+    scaling = {"atac": np.linspace(1.0, 2.0, 8).tolist(), "h3k27ac": np.linspace(1.2, 2.5, 8).tolist()}
+    model = ConditionedCNNRegressor(
+        scaling, condition_stem=False, convolution_filters=(144, 192, 240, 288),
+        assay_interaction=assay_interaction, dropout=0.0, head_dropout=0.0)
+    b = batch(2)
+    atac, h3 = model(b["one_hot"])
+    assert atac.shape == (2, 32, 8) and h3.shape == (2, 24, 8)
+    assert torch.isfinite(atac).all() and torch.isfinite(h3).all()
+    (atac.sum() + h3.sum()).backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters() if p.requires_grad)
+
+    blocks = list(model.h3_from_atac) + list(model.atac_from_h3)
+    assert blocks
+    for block in blocks:
+        max_dist = (block.relative_bias.num_embeddings - 1) // 2
+        idx = block.relative_indices
+        assert torch.equal(idx.flip((0, 1)), 2 * max_dist - idx)
+
+    model.eval()
+    full_a, full_h = model(b["one_hot"])
+    ctx_1d = torch.tensor([0, 3, 5, 7])
+    sub_a, sub_h = model(b["one_hot"], contexts=ctx_1d)
+    torch.testing.assert_close(sub_a, full_a[:, :, ctx_1d], rtol=1e-5, atol=1e-6)
+    torch.testing.assert_close(sub_h, full_h[:, :, ctx_1d], rtol=1e-5, atol=1e-6)
+
+    ctx_2d = torch.tensor([[0, 2, 4, 6], [1, 3, 5, 7]])
+    sub_a2, sub_h2 = model(b["one_hot"], contexts=ctx_2d)
+    for row in range(2):
+        torch.testing.assert_close(sub_a2[row], full_a[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
+        torch.testing.assert_close(sub_h2[row], full_h[row, :, ctx_2d[row]], rtol=1e-5, atol=1e-6)
+
+
+def test_conditioned_cnn_make_and_load_round_trip(tmp_path):
+    from enhancer_pleiotropy_model.constants import CONTEXTS
+
+    torch.manual_seed(23)
+    scaling = {"atac": [1.0] * 8, "h3k27ac": [1.5] * 8}
+    model_kwargs = {"width_scale": 1.5, "condition_stem": False, "assay_interaction": "h3_to_atac",
+                    "assay_interaction_layers": 2}
+    model = make_regressor("conditioned_cnn", scaling, **model_kwargs).eval()
+    assert model.convolution_filters == (144, 192, 240, 288)
+    assert model.assay_interaction == "h3_to_atac"
+    path = tmp_path / "best_model.pt"
+    atomic_torch_save({"kind": "regressor", "architecture": "conditioned_cnn", "contexts": list(CONTEXTS),
+                       "model_kwargs": model_kwargs, "output_scaling": scaling,
+                       "state_dict": model.state_dict()}, path)
+    loaded, checkpoint = load_regressor(path)
+    loaded.eval()
+    assert checkpoint["architecture_name"] == "conditioned_cnn"
+    assert loaded.convolution_filters == (144, 192, 240, 288)
+    assert loaded.assay_interaction == "h3_to_atac"
+    b = batch(2)
+    ref_a, ref_h = model(b["one_hot"], b["attention_mask"], b["atac_target_mask"], b["h3k27ac_target_mask"])
+    got_a, got_h = loaded(b["one_hot"], b["attention_mask"], b["atac_target_mask"], b["h3k27ac_target_mask"])
+    torch.testing.assert_close(got_a, ref_a)
+    torch.testing.assert_close(got_h, ref_h)
+
+    with pytest.raises(ValueError):
+        make_regressor("dense", scaling, width_scale=1.5)
+    with pytest.raises(ValueError):
+        make_regressor("cnn", scaling, assay_interaction="h3_to_atac")

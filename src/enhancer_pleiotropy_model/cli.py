@@ -11,6 +11,7 @@ import sys
 from .config import load_config
 
 ARCHITECTURES = ("cnn", "attention", "dense", "enhancernet_cnn", "enhancernet_attention")
+REGRESSOR_ARCHITECTURES = (*ARCHITECTURES, "conditioned_cnn")
 
 
 def _overrides(args) -> list[str]:
@@ -116,7 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = add("train-regressor", cmd_train_regressor, "pretrain an ATAC/H3K27ac profile regressor",
               "configs/regressor.yaml")
-    sub.add_argument("--architecture", choices=ARCHITECTURES)
+    sub.add_argument("--architecture", choices=REGRESSOR_ARCHITECTURES)
     sub.add_argument("--device", help="cuda, cpu or auto")
     sub.add_argument("--resume", action="store_true", help="continue from last_checkpoint.pt")
 

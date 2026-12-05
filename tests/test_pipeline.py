@@ -256,12 +256,27 @@ def test_predict_averages_over_shifts(workspace):
 
 
 def test_v2_configs_run(workspace, tracks):
-    """configs/regressor_v2.yaml and classifier_v2.yaml train end to end (compile off on CPU)."""
+    """configs/regressor_v2.yaml trains ConditionedCNNRegressor end to end and round-trips checkpoints."""
+    from enhancer_pleiotropy_model.models import load_regressor
+
     out = workspace / "runs_v2_configs"
-    main(["train-regressor", "--config", str(ROOT / "configs/regressor_v2.yaml"),
-          *overrides(repository_config("regression", workspace, output=str(out / "regressors"), tracks=str(tracks))
-                     + TINY_REGRESSOR + ["training.compile=false"])])
+    args = ["train-regressor", "--config", str(ROOT / "configs/regressor_v2.yaml"),
+            *overrides(repository_config("regression", workspace, output=str(out / "regressors"), tracks=str(tracks))
+                       + TINY_REGRESSOR + ["training.compile=false"])]
+    main(args)
+    checkpoint = out / "regressors/conditioned_cnn/best_model.pt"
+    assert checkpoint.is_file()
+    model, meta = load_regressor(checkpoint)
+    assert meta["architecture_name"] == "conditioned_cnn"
+    assert model.convolution_filters == (144, 192, 240, 288)
+    assert model.assay_interaction == "h3_to_atac"
+    assert len(json.loads((checkpoint.parent / "history.json").read_text())) == 2
+    main(args + ["--resume"])
+    assert len(json.loads((checkpoint.parent / "history.json").read_text())) == 2
+
+    if not (workspace / "runs/regressors/cnn/best_model.pt").is_file():
+        test_train_regressor(workspace, "cnn")
     main(["train-classifier", "--config", str(ROOT / "configs/classifier_v2.yaml"), "--seed", "7",
-          *overrides(repository_config("classification", workspace, regressors=str(out / "regressors"),
+          *overrides(repository_config("classification", workspace, regressors=str(workspace / "runs/regressors"),
                                        output=str(out / "classifiers")) + TINY_CLASSIFIER)])
     assert (out / "classifiers/cnn_pretrained_7/best_model.pt").is_file()

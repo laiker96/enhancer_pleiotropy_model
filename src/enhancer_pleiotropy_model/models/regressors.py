@@ -24,8 +24,8 @@ from torch import nn
 from torch.nn import functional as F
 
 from ..constants import ATAC_BINS, CONTEXTS, H3K27AC_BINS, H3K27AC_OUTPUT_POOL_SIZE, INPUT_BP
-from .layers import (ConvolutionalStem, DilatedBlock, RelativeTransformerBlock, downsample_mask,
-                     inverse_soft_clip, profile_head, set_unpadded, soft_clip)
+from .layers import (AssayCrossAttentionBlock, ConvolutionalStem, DilatedBlock, RelativeTransformerBlock,
+                     downsample_mask, inverse_soft_clip, profile_head, set_unpadded, soft_clip)
 
 FILTERS = (96, 128, 160, 192)
 KERNELS = (15, 5, 5, 5)
@@ -33,6 +33,7 @@ DILATIONS = (1, 2, 4, 8, 16, 32)
 TRANSFORMER_LAYERS, TRANSFORMER_HEADS, TRANSFORMER_FEEDFORWARD = 4, 8, 768
 ATAC_SLICE = slice(48, 80)         # stem positions (16 bp each) covering the central 512 bp
 H3K27AC_SLICE = slice(16, 112)     # stem positions covering the central 1,536 bp
+ASSAY_INTERACTIONS = ("none", "h3_to_atac", "bidirectional")
 
 
 class AttentionRegressor(nn.Module):
@@ -137,15 +138,39 @@ class ConditionedCNNRegressor(CNNRegressor):
     eval_batch_size = 32
 
     def __init__(self, output_scaling: dict[str, list[float]] | None = None,
-                 condition_stem: bool = False, **kwargs) -> None:
+                 condition_stem: bool = False, assay_interaction: str = "none",
+                 assay_interaction_layers: int = 2, **kwargs) -> None:
+        if assay_interaction not in ASSAY_INTERACTIONS:
+            raise ValueError(f"Unknown assay_interaction {assay_interaction!r}; expected {ASSAY_INTERACTIONS}")
+        if assay_interaction_layers < 1:
+            raise ValueError("assay_interaction_layers must be >= 1")
         super().__init__(output_scaling=output_scaling, **kwargs)
         width = self.convolution_filters[-1]
         head_dropout = kwargs.get("head_dropout", 0.1)
+        self.assay_interaction = assay_interaction
+        self.assay_interaction_layers = assay_interaction_layers
         self.condition = nn.Embedding(self.context_count, 32)
         self.film = self.make_film([width] * len(self.transformer))
         self.atac_head = profile_head(width, 1, head_dropout)
         self.h3k27ac_head = profile_head(width, 1, head_dropout)
         self.stem_film = self.make_film(self.convolution_filters[:-1] if condition_stem else ())
+        self.h3_from_atac = nn.ModuleList()
+        self.atac_from_h3 = nn.ModuleList()
+        if assay_interaction != "none":
+            atac_len = ATAC_SLICE.stop - ATAC_SLICE.start
+            atac_pos = tuple(2 * (ATAC_SLICE.start + i) + 1 for i in range(atac_len))
+            pool = self.h3k27ac_output_pool_size
+            h3_len = (H3K27AC_SLICE.stop - H3K27AC_SLICE.start) // pool
+            h3_pos = tuple(2 * H3K27AC_SLICE.start + (2 * i + 1) * pool for i in range(h3_len))
+            heads = 8 if width % 8 == 0 else (4 if width % 4 == 0 else 1)
+            dropout = kwargs.get("dropout", 0.1)
+            self.h3_from_atac = nn.ModuleList(
+                AssayCrossAttentionBlock(width, h3_pos, atac_pos, heads=heads, dropout=dropout)
+                for _ in range(assay_interaction_layers))
+            if assay_interaction == "bidirectional":
+                self.atac_from_h3 = nn.ModuleList(
+                    AssayCrossAttentionBlock(width, atac_pos, h3_pos, heads=heads, dropout=dropout)
+                    for _ in range(assay_interaction_layers))
         set_unpadded(self)
 
     def make_film(self, widths) -> nn.ModuleList:
@@ -218,6 +243,19 @@ class ConditionedCNNRegressor(CNNRegressor):
         h3 = hidden[..., H3K27AC_SLICE]
         pool = self.h3k27ac_output_pool_size
         h3 = h3.reshape(batch, n_contexts, width, h3.shape[-1] // pool, pool).mean(dim=-1).transpose(-1, -2)
+        if self.assay_interaction != "none":
+            atac_flat = atac.reshape(batch * n_contexts, atac.shape[2], width)
+            h3_flat = h3.reshape(batch * n_contexts, h3.shape[2], width)
+            if self.assay_interaction == "h3_to_atac":
+                for block in self.h3_from_atac:
+                    h3_flat = block(h3_flat, atac_flat)
+            else:
+                for h3_block, atac_block in zip(self.h3_from_atac, self.atac_from_h3, strict=True):
+                    h3_next = h3_block(h3_flat, atac_flat)
+                    atac_next = atac_block(atac_flat, h3_flat)
+                    h3_flat, atac_flat = h3_next, atac_next
+                atac = atac_flat.reshape(batch, n_contexts, atac.shape[2], width)
+            h3 = h3_flat.reshape(batch, n_contexts, h3.shape[2], width)
         atac = F.softplus(self.atac_head(atac).squeeze(-1).transpose(1, 2))
         h3 = F.softplus(self.h3k27ac_head(h3).squeeze(-1).transpose(1, 2))
         return self._unscale((atac, h3), contexts=contexts)

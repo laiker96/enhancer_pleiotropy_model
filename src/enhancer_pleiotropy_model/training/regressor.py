@@ -185,7 +185,13 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     device = resolve_device(config["device"])
     if precision == "fp16" and device.type != "cuda":
         raise ValueError("fp16 training needs a GPU; use --set training.mixed_precision=none on CPU")
-    seed_everything(seed, device)
+    deterministic = bool(t.get("deterministic", True))
+    seed_everything(seed, device, deterministic=deterministic)
+    tf32 = bool(t.get("tf32", False))
+    if device.type == "cuda":
+        torch.backends.cudnn.allow_tf32 = tf32
+        torch.backends.cuda.matmul.allow_tf32 = tf32
+        torch.set_float32_matmul_precision("high" if tf32 else "highest")
     data = Path(config["data"])
     output = Path(config["output"]) / architecture
     last_path, best_path = output / "last_checkpoint.pt", output / "best_model.pt"
@@ -220,8 +226,14 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     track_means = {"atac": fit_nonzero_means(atac["train"]), "h3k27ac": fit_nonzero_means(h3["train"], pool)}
     output_scaling = {assay: values.tolist() for assay, values in track_means.items()}
 
-    model = make_regressor(architecture, output_scaling, float(config["model"]["dropout"]),
-                           float(config["model"]["head_dropout"])).to(device)
+    model_cfg = config["model"]
+    model_kwargs: dict[str, Any] = {}
+    for key in ("width_scale", "convolution_filters", "condition_stem",
+                "assay_interaction", "assay_interaction_layers"):
+        if key in model_cfg and model_cfg[key] is not None:
+            model_kwargs[key] = model_cfg[key]
+    model = make_regressor(architecture, output_scaling, float(model_cfg["dropout"]),
+                           float(model_cfg["head_dropout"]), **model_kwargs).to(device)
     model.initialize_output_means(target_means["atac"], target_means["h3k27ac"])
     loss = config["loss"]
     weights = {k: float(loss[k]) for k in ("positional_weight", "cross_context_weight", "auxiliary_weight")}
@@ -343,6 +355,7 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
             progress.update(best_score=score, best_epoch=epoch + 1)
             atomic_torch_save({
                 "kind": "regressor", "architecture": architecture, "contexts": list(CONTEXTS),
+                "model_kwargs": model_kwargs,
                 "state_dict": selected_model.state_dict(), "output_scaling": output_scaling, "epoch": epoch + 1,
                 "validation_score": score, "training_target_means": {a: v.tolist() for a, v in target_means.items()},
                 "config": without_private(config), "windows_sha256": signature["windows_sha256"]}, best_path)
