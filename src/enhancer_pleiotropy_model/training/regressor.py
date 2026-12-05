@@ -219,8 +219,14 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
                                    rc_probability=float(t["rc_probability"]), seed=seed)
     validation_set = ProfileDataset(windows["validation"], atac["validation"], h3["validation"], pool,
                                     training=False, rc_probability=0, seed=seed)
+    num_workers = int(t.get("num_workers") or 0)
+    snapshot_every = int(t.get("snapshot_every_epochs") or 0)
+    if num_workers < 0:
+        raise ValueError("training.num_workers must be >= 0")
+    if snapshot_every < 0:
+        raise ValueError("training.snapshot_every_epochs must be >= 0")
     validation_loader = make_loader(validation_set, batch_size=int(t["eval_batch_size"]), epoch=0, seed=seed,
-                                    training=False, pin_memory=device.type == "cuda")
+                                    training=False, pin_memory=device.type == "cuda", num_workers=num_workers)
     regulatory = np.asarray([w.source != "genomic_background" for w in windows["validation"]])
     target_means = {"atac": profile_means(atac["train"]), "h3k27ac": profile_means(h3["train"], pool)}
     track_means = {"atac": fit_nonzero_means(atac["train"]), "h3k27ac": fit_nonzero_means(h3["train"], pool)}
@@ -260,6 +266,15 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     signature = {"config": without_private(config), "windows_sha256": sha256_file(windows_path)}
     progress = {"next_epoch": 0, "next_batch": 0, "history": [], "best_score": -math.inf, "best_epoch": 0}
 
+    def checkpoint_payload(selected_model: torch.nn.Module, epoch_number: int, score: float) -> dict[str, Any]:
+        return {
+            "kind": "regressor", "architecture": architecture, "contexts": list(CONTEXTS),
+            "model_kwargs": model_kwargs, "state_dict": selected_model.state_dict(),
+            "output_scaling": output_scaling, "epoch": epoch_number, "validation_score": score,
+            "training_target_means": {a: v.tolist() for a, v in target_means.items()},
+            "config": without_private(config), "windows_sha256": signature["windows_sha256"],
+        }
+
     def save_state() -> None:
         atomic_torch_save({"kind": "regressor_training_state", "signature": signature,
                            "model": model.state_dict(), "optimizer": optimizer.state_dict(),
@@ -295,7 +310,7 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         if not start_batch:
             progress["running"] = {"loss": 0.0, "n": 0}
         loader = make_loader(train_set, batch_size=batch_size, epoch=epoch, seed=seed, training=True,
-                             start_batch=start_batch, pin_memory=device.type == "cuda")
+                             start_batch=start_batch, pin_memory=device.type == "cuda", num_workers=num_workers)
         model.train()
         # Creating a partially consumed loader draws from the torch RNG; restore it on resume.
         rng_state = torch.get_rng_state() if start_batch else None
@@ -351,14 +366,14 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
             "validation_loss": losses, "validation_score": score, "selected": improved,
             "learning_rate": optimizer.param_groups[0]["lr"], "optimizer_steps": scheduler.optimizer_steps,
             "validation": metrics})
+        payload = None
         if improved:
             progress.update(best_score=score, best_epoch=epoch + 1)
-            atomic_torch_save({
-                "kind": "regressor", "architecture": architecture, "contexts": list(CONTEXTS),
-                "model_kwargs": model_kwargs,
-                "state_dict": selected_model.state_dict(), "output_scaling": output_scaling, "epoch": epoch + 1,
-                "validation_score": score, "training_target_means": {a: v.tolist() for a, v in target_means.items()},
-                "config": without_private(config), "windows_sha256": signature["windows_sha256"]}, best_path)
+            payload = checkpoint_payload(selected_model, epoch + 1, score)
+            atomic_torch_save(payload, best_path)
+        if snapshot_every > 0 and ((epoch + 1) % snapshot_every == 0 or epoch + 1 == epochs):
+            payload = payload or checkpoint_payload(selected_model, epoch + 1, score)
+            atomic_torch_save(payload, output / "checkpoints" / f"epoch_{epoch + 1:03d}.pt")
         write_json(output / "history.json", progress["history"])
         progress.update(next_epoch=epoch + 1, next_batch=0)
         save_state()

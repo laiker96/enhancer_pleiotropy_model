@@ -257,15 +257,22 @@ def test_predict_averages_over_shifts(workspace):
 
 def test_v2_configs_run(workspace, tracks):
     """configs/regressor_v2.yaml trains ConditionedCNNRegressor end to end and round-trips checkpoints."""
+    import importlib.util
     from enhancer_pleiotropy_model.models import load_regressor
 
     out = workspace / "runs_v2_configs"
     args = ["train-regressor", "--config", str(ROOT / "configs/regressor_v2.yaml"),
             *overrides(repository_config("regression", workspace, output=str(out / "regressors"), tracks=str(tracks))
-                       + TINY_REGRESSOR + ["training.compile=false"])]
+                       + TINY_REGRESSOR + ["training.compile=false", "training.num_workers=0",
+                                           "training.snapshot_every_epochs=1"])]
     main(args)
     checkpoint = out / "regressors/conditioned_cnn/best_model.pt"
     assert checkpoint.is_file()
+    for epoch_idx in (1, 2):
+        snap = checkpoint.parent / "checkpoints" / f"epoch_{epoch_idx:03d}.pt"
+        assert snap.is_file()
+        snap_model, _ = load_regressor(snap)
+        assert snap_model.assay_interaction == "h3_to_atac"
     model, meta = load_regressor(checkpoint)
     assert meta["architecture_name"] == "conditioned_cnn"
     assert model.convolution_filters == (144, 192, 240, 288)
@@ -274,9 +281,71 @@ def test_v2_configs_run(workspace, tracks):
     main(args + ["--resume"])
     assert len(json.loads((checkpoint.parent / "history.json").read_text())) == 2
 
+    spec = importlib.util.spec_from_file_location("eval_fold_regressor", ROOT / "scripts/eval_fold_regressor.py")
+    evaluator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(evaluator)
+    eval_out = out / "eval_fold.json"
+    evaluator.main([
+        "--checkpoint", str(checkpoint), "--data", str(workspace / "data/regression"),
+        "--output", str(eval_out), "--tracks", str(tracks), "--device", "cpu",
+        "--precision", "none", "--stability-windows", "4",
+    ])
+    eval_report = json.loads(eval_out.read_text())
+    assert np.isfinite(eval_report["test_score"])
+    assert set(eval_report["by_context"]["atac"]["groups"]) == {"discs", "neural", "embryo", "ovary"}
+    assert set(eval_report["by_context"]["atac"]["contexts"]) == set(CONTEXTS)
+    assert "rc_gap" in eval_report["stability"]
+
     if not (workspace / "runs/regressors/cnn/best_model.pt").is_file():
         test_train_regressor(workspace, "cnn")
     main(["train-classifier", "--config", str(ROOT / "configs/classifier_v2.yaml"), "--seed", "7",
           *overrides(repository_config("classification", workspace, regressors=str(workspace / "runs/regressors"),
                                        output=str(out / "classifiers")) + TINY_CLASSIFIER)])
     assert (out / "classifiers/cnn_pretrained_7/best_model.pt").is_file()
+
+
+def test_shifted_loader_workers_match(workspace, tracks):
+    import pickle
+    import torch
+    from enhancer_pleiotropy_model.constants import H3K27AC_OUTPUT_POOL_SIZE
+    from enhancer_pleiotropy_model.data.regression import (ShiftedProfileDataset, load_profiles, make_loader,
+                                                           read_windows)
+    from enhancer_pleiotropy_model.data.tracks import Tracks
+    from enhancer_pleiotropy_model.data.windows import split_regions
+    from enhancer_pleiotropy_model.io import read_json
+
+    data = workspace / "data/regression"
+    windows = read_windows(data / "windows.tsv.gz")
+    counts = {s: len(v) for s, v in windows.items()}
+    atac, _ = load_profiles(data / "profiles/atac", data / "windows.tsv.gz", counts)
+    h3, _ = load_profiles(data / "profiles/h3k27ac", data / "windows.tsv.gz", counts)
+    t = Tracks(tracks, CONTEXTS)
+    first_chrom = windows["train"][0].chrom
+    _ = t.sequence(first_chrom, 0, 16)
+    _ = t.binned("atac", first_chrom, 0, 32, 16)
+    assert t._arrays
+    assert t.__getstate__()["_arrays"] == {}
+    t_reloaded = pickle.loads(pickle.dumps(t))
+    assert t_reloaded._arrays == {}
+    assert t_reloaded.sequence(first_chrom, 0, 16) == t.sequence(first_chrom, 0, 16)
+    np.testing.assert_array_equal(t_reloaded.binned("atac", first_chrom, 0, 32, 16),
+                                  t.binned("atac", first_chrom, 0, 32, 16))
+
+    intervals = split_regions({c: range(n) for c, n in t.lengths.items()},
+                              read_json(data / "prepared.json")["config"]["splits"])
+    ds = ShiftedProfileDataset(windows["train"], atac["train"], h3["train"], H3K27AC_OUTPUT_POOL_SIZE,
+                               tracks=t, split_intervals=intervals, max_shift=64, rc_probability=0.5, seed=9)
+    ds_reloaded = ShiftedProfileDataset(windows["train"], atac["train"], h3["train"], H3K27AC_OUTPUT_POOL_SIZE,
+                                        tracks=t_reloaded, split_intervals=intervals, max_shift=64,
+                                        rc_probability=0.5, seed=9)
+    loader0 = make_loader(ds, batch_size=8, epoch=1, seed=9, training=True, num_workers=0)
+    loader0_reloaded = make_loader(ds_reloaded, batch_size=8, epoch=1, seed=9, training=True, num_workers=0)
+    loader2 = make_loader(ds, batch_size=8, epoch=1, seed=9, training=True, num_workers=2)
+    assert loader0.num_workers == 0
+    assert loader2.num_workers == 2 and loader2.prefetch_factor == 2
+    b0 = list(loader0)
+    b0_r = list(loader0_reloaded)
+    assert len(b0) == len(b0_r) and len(b0) > 0
+    for left, right in zip(b0, b0_r, strict=True):
+        for key in left:
+            assert torch.equal(left[key], right[key])

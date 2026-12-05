@@ -23,6 +23,8 @@ training:
   epochs: 40
   batch_size: 64
   eval_batch_size: 32
+  num_workers: 4                   # worker prefetching for shifted base-resolution tracks
+  snapshot_every_epochs: 5         # periodic EMA snapshots in checkpoints/epoch_NNN.pt
   mixed_precision: bf16            # bf16 (A100) | fp16 | none
   deterministic: false             # avoids ~21x dilated-conv deterministic backward penalty on CUDA
   tf32: false

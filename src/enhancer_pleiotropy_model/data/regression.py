@@ -199,12 +199,13 @@ def collate(items) -> dict[str, torch.Tensor]:
 
 
 def make_loader(dataset: ProfileDataset, *, batch_size: int, epoch: int, seed: int, training: bool,
-                start_batch: int = 0, pin_memory: bool = False) -> DataLoader:
+                start_batch: int = 0, pin_memory: bool = False, num_workers: int = 0) -> DataLoader:
     dataset.set_epoch(epoch)
     sampler = (EpochShuffleSampler(len(dataset), seed, epoch, min(start_batch * batch_size, len(dataset)))
                if training else None)
-    return DataLoader(dataset, batch_size=batch_size, sampler=sampler, shuffle=False, num_workers=0,
-                      pin_memory=pin_memory, collate_fn=collate, drop_last=False)
+    kwargs = {"prefetch_factor": 2} if num_workers > 0 else {}
+    return DataLoader(dataset, batch_size=batch_size, sampler=sampler, shuffle=False, num_workers=num_workers,
+                      pin_memory=pin_memory, collate_fn=collate, drop_last=False, **kwargs)
 
 
 def profile_means(profiles: np.ndarray, pool_size: int = 1, chunk: int = 4096) -> np.ndarray:

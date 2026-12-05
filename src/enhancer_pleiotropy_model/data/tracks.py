@@ -95,6 +95,9 @@ class Tracks:
         self.lengths = {c: int(n) for c, n in self.metadata["chromosomes"].items()}
         self._arrays: dict[tuple[str, str], np.ndarray] = {}
 
+    def __getstate__(self) -> dict:
+        return {"directory": self.directory, "metadata": self.metadata, "lengths": self.lengths, "_arrays": {}}
+
     def array(self, kind: str, chrom: str) -> np.ndarray:
         key = (kind, chrom)
         if key not in self._arrays:
