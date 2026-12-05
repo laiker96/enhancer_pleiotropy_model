@@ -69,9 +69,10 @@ class AttentionRegressor(nn.Module):
     @staticmethod
     def _initialize_head_means(head: nn.Sequential, means) -> None:
         """Set the final bias so that softplus(bias) equals the training mean."""
-        means = torch.as_tensor(means, dtype=head[-1].bias.dtype).clamp_min(1e-4)
+        bias = head[-1].bias
+        means = torch.as_tensor(means, dtype=bias.dtype, device=bias.device).clamp_min(1e-4)
         with torch.no_grad():
-            head[-1].bias.copy_(torch.where(means > 20, means, torch.log(torch.expm1(means))))
+            bias.copy_(torch.where(means > 20, means, torch.log(torch.expm1(means))))
 
     def initialize_output_means(self, atac_means: np.ndarray, h3k27ac_means: np.ndarray) -> None:
         if self.output_scaling is not None:
@@ -190,7 +191,7 @@ class ConditionedCNNRegressor(CNNRegressor):
     def initialize_output_means(self, atac_means: np.ndarray, h3k27ac_means: np.ndarray) -> None:
         for assay, means, head in (("atac", atac_means, self.atac_head),
                                    ("h3k27ac", h3k27ac_means, self.h3k27ac_head)):
-            values = torch.as_tensor(means)
+            values = torch.as_tensor(means, dtype=torch.float32, device=head[-1].bias.device)
             if self.output_scaling is not None:
                 values = soft_clip(values / getattr(self, f"{assay}_output_means"))
             self._initialize_head_means(head, values.mean().reshape(1))
