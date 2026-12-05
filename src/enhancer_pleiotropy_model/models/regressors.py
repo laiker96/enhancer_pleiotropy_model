@@ -42,9 +42,10 @@ class AttentionRegressor(nn.Module):
 
     def __init__(self, context_count: int = len(CONTEXTS), dropout: float = 0.1, head_dropout: float = 0.1,
                  h3k27ac_output_pool_size: int = H3K27AC_OUTPUT_POOL_SIZE,
-                 output_scaling: dict[str, list[float]] | None = None) -> None:
+                 output_scaling: dict[str, list[float]] | None = None,
+                 convolution_filters: tuple[int, ...] = FILTERS) -> None:
         super().__init__()
-        self.convolution_filters, self.convolution_kernels = FILTERS, KERNELS
+        self.convolution_filters, self.convolution_kernels = tuple(convolution_filters), KERNELS
         self.context_count = context_count
         self.h3k27ac_output_pool_size = h3k27ac_output_pool_size
         self.output_scaling = None
@@ -55,8 +56,8 @@ class AttentionRegressor(nn.Module):
                 means = torch.as_tensor(values, dtype=torch.float32)
                 self.register_buffer(f"{assay}_output_means", means)
                 self.output_scaling[assay] = means.tolist()
-        dimension = FILTERS[-1]
-        self.convolutional_body = ConvolutionalStem(dropout, FILTERS, KERNELS)
+        dimension = self.convolution_filters[-1]
+        self.convolutional_body = ConvolutionalStem(dropout, self.convolution_filters, KERNELS)
         self.transformer = nn.ModuleList(
             RelativeTransformerBlock(dimension, TRANSFORMER_HEADS, TRANSFORMER_FEEDFORWARD, dropout)
             for _ in range(TRANSFORMER_LAYERS))
@@ -115,7 +116,9 @@ class CNNRegressor(AttentionRegressor):
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
-        self.transformer = nn.ModuleList(DilatedBlock(d, dropout=kwargs.get("dropout", .1)) for d in DILATIONS)
+        self.transformer = nn.ModuleList(
+            DilatedBlock(d, dimension=self.convolution_filters[-1], dropout=kwargs.get("dropout", .1))
+            for d in DILATIONS)
 
     def encode(self, one_hot: torch.Tensor, attention_mask: torch.Tensor, atac_target_mask: torch.Tensor):
         if self.unpadded:
@@ -136,13 +139,13 @@ class ConditionedCNNRegressor(CNNRegressor):
     def __init__(self, output_scaling: dict[str, list[float]] | None = None,
                  condition_stem: bool = False, **kwargs) -> None:
         super().__init__(output_scaling=output_scaling, **kwargs)
-        width = FILTERS[-1]
+        width = self.convolution_filters[-1]
         head_dropout = kwargs.get("head_dropout", 0.1)
         self.condition = nn.Embedding(self.context_count, 32)
         self.film = self.make_film([width] * len(self.transformer))
         self.atac_head = profile_head(width, 1, head_dropout)
         self.h3k27ac_head = profile_head(width, 1, head_dropout)
-        self.stem_film = self.make_film(FILTERS[:-1] if condition_stem else ())
+        self.stem_film = self.make_film(self.convolution_filters[:-1] if condition_stem else ())
         set_unpadded(self)
 
     def make_film(self, widths) -> nn.ModuleList:

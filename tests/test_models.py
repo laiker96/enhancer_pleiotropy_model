@@ -240,3 +240,14 @@ def test_conditioned_cnn_context_subsampling(condition_stem):
         assert torch.isfinite(loss)
         loss.backward()
         assert any(p.grad is not None for p in model.parameters())
+
+
+def test_conditioned_cnn_wider_filters():
+    torch.manual_seed(13)
+    scaling = {"atac": [1.0] * 8, "h3k27ac": [1.5] * 8}
+    model = ConditionedCNNRegressor(scaling, condition_stem=False, convolution_filters=(144, 192, 240, 288))
+    b = batch(2)
+    atac, h3 = model(b["one_hot"])
+    assert atac.shape == (2, 32, 8) and h3.shape == (2, 24, 8)
+    (atac.sum() + h3.sum()).backward()
+    assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
