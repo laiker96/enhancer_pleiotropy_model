@@ -198,8 +198,12 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     if not resume and best_path.exists():
         raise FileExistsError(f"{output} already contains a trained model; use --resume or another output")
 
+    all_folds = bool(t.get("all_folds", False))
     windows_path = data / "windows.tsv.gz"
-    windows = read_windows(windows_path)
+    windows = read_windows(windows_path, allow_empty_eval=all_folds)
+    has_validation = len(windows["validation"]) > 0
+    if not has_validation and not all_folds:
+        raise ValueError("Empty validation split requires training.all_folds=true")
     counts = {split: len(values) for split, values in windows.items()}
     atac, _ = load_profiles(data / "profiles" / "atac", windows_path, counts)
     h3, _ = load_profiles(data / "profiles" / "h3k27ac", windows_path, counts)
@@ -210,24 +214,28 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
             raise ValueError("training.max_shift_bp needs `tracks`: the directory written by prepare-data --only tracks")
         tracks = Tracks(Path(config["tracks"]), CONTEXTS)
         splits = read_json(data / "prepared.json")["config"]["splits"]
-        intervals = split_regions({c: range(n) for c, n in tracks.lengths.items()}, splits)
+        intervals = split_regions({c: range(n) for c, n in tracks.lengths.items()}, splits,
+                                  allow_empty_eval=all_folds)
         train_set = ShiftedProfileDataset(windows["train"], atac["train"], h3["train"], pool, tracks=tracks,
                                           split_intervals=intervals, max_shift=max_shift,
                                           rc_probability=float(t["rc_probability"]), seed=seed)
     else:
         train_set = ProfileDataset(windows["train"], atac["train"], h3["train"], pool, training=True,
                                    rc_probability=float(t["rc_probability"]), seed=seed)
-    validation_set = ProfileDataset(windows["validation"], atac["validation"], h3["validation"], pool,
-                                    training=False, rc_probability=0, seed=seed)
     num_workers = int(t.get("num_workers") or 0)
     snapshot_every = int(t.get("snapshot_every_epochs") or 0)
     if num_workers < 0:
         raise ValueError("training.num_workers must be >= 0")
     if snapshot_every < 0:
         raise ValueError("training.snapshot_every_epochs must be >= 0")
-    validation_loader = make_loader(validation_set, batch_size=int(t["eval_batch_size"]), epoch=0, seed=seed,
-                                    training=False, pin_memory=device.type == "cuda", num_workers=num_workers)
-    regulatory = np.asarray([w.source != "genomic_background" for w in windows["validation"]])
+    validation_loader = None
+    regulatory = None
+    if has_validation:
+        validation_set = ProfileDataset(windows["validation"], atac["validation"], h3["validation"], pool,
+                                        training=False, rc_probability=0, seed=seed)
+        validation_loader = make_loader(validation_set, batch_size=int(t["eval_batch_size"]), epoch=0, seed=seed,
+                                        training=False, pin_memory=device.type == "cuda", num_workers=num_workers)
+        regulatory = np.asarray([w.source != "genomic_background" for w in windows["validation"]])
     target_means = {"atac": profile_means(atac["train"]), "h3k27ac": profile_means(h3["train"], pool)}
     track_means = {"atac": fit_nonzero_means(atac["train"]), "h3k27ac": fit_nonzero_means(h3["train"], pool)}
     output_scaling = {assay: values.tolist() for assay, values in track_means.items()}
@@ -266,7 +274,7 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
     signature = {"config": without_private(config), "windows_sha256": sha256_file(windows_path)}
     progress = {"next_epoch": 0, "next_batch": 0, "history": [], "best_score": -math.inf, "best_epoch": 0}
 
-    def checkpoint_payload(selected_model: torch.nn.Module, epoch_number: int, score: float) -> dict[str, Any]:
+    def checkpoint_payload(selected_model: torch.nn.Module, epoch_number: int, score: float | None) -> dict[str, Any]:
         return {
             "kind": "regressor", "architecture": architecture, "contexts": list(CONTEXTS),
             "model_kwargs": model_kwargs, "state_dict": selected_model.state_dict(),
@@ -354,15 +362,20 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         progress["running"]["loss"] += float(pending_loss)
 
         selected_model = ema.module if ema is not None else model
-        losses, labels, predictions = evaluate(selected_model, validation_loader, criteria, device, precision,
-                                               t.get("max_validation_batches"))
-        metrics = {assay: assay_metrics(labels[assay], predictions[assay], regulatory[:len(labels[assay])])
-                   for assay in ASSAYS}
-        score = scientific_composite(metrics)
-        scheduler.step_validation(score)
-        improved = score > progress["best_score"]
+        train_loss = progress["running"]["loss"] / max(1, progress["running"]["n"])
+        if has_validation:
+            losses, labels, predictions = evaluate(selected_model, validation_loader, criteria, device, precision,
+                                                   t.get("max_validation_batches"))
+            metrics = {assay: assay_metrics(labels[assay], predictions[assay], regulatory[:len(labels[assay])])
+                       for assay in ASSAYS}
+            score = scientific_composite(metrics)
+            scheduler.step_validation(score)
+            improved = score > progress["best_score"]
+        else:
+            losses, metrics, score = None, None, None
+            improved = (epoch + 1 == epochs)
         progress["history"].append({
-            "epoch": epoch + 1, "training_loss": progress["running"]["loss"] / max(1, progress["running"]["n"]),
+            "epoch": epoch + 1, "training_loss": train_loss,
             "validation_loss": losses, "validation_score": score, "selected": improved,
             "learning_rate": optimizer.param_groups[0]["lr"], "optimizer_steps": scheduler.optimizer_steps,
             "validation": metrics})
@@ -377,13 +390,17 @@ def train_regressor(config: dict[str, Any], *, resume: bool = False) -> Path:
         write_json(output / "history.json", progress["history"])
         progress.update(next_epoch=epoch + 1, next_batch=0)
         save_state()
-        log(f"epoch {epoch + 1} validation score {score:.4f} (ATAC r {metrics['atac']['window_mean']['macro']['pearson']:.3f}, "
-            f"H3K27ac r {metrics['h3k27ac']['window_mean']['macro']['pearson']:.3f})"
-            + ("  * best" if improved else ""))
+        if has_validation:
+            log(f"epoch {epoch + 1} validation score {score:.4f} (ATAC r {metrics['atac']['window_mean']['macro']['pearson']:.3f}, "
+                f"H3K27ac r {metrics['h3k27ac']['window_mean']['macro']['pearson']:.3f})"
+                + ("  * best" if improved else ""))
+        else:
+            log(f"epoch {epoch + 1}/{epochs} train loss {train_loss:.4f} (all-fold mode)")
 
     write_json(output / "metrics.json", {"architecture": architecture, "best_epoch": progress["best_epoch"],
                                          "best_validation_score": progress["best_score"],
                                          "checkpoint_sha256": sha256_file(best_path),
                                          "history": progress["history"], "config": without_private(config)})
-    log(f"done: best epoch {progress['best_epoch']} (score {progress['best_score']:.4f}) -> {best_path}")
+    score_text = "all-fold" if progress["best_score"] is None else f"score {progress['best_score']:.4f}"
+    log(f"done: best epoch {progress['best_epoch']} ({score_text}) -> {best_path}")
     return best_path

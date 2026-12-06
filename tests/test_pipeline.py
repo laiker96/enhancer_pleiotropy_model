@@ -349,3 +349,50 @@ def test_shifted_loader_workers_match(workspace, tracks):
     for left, right in zip(b0, b0_r, strict=True):
         for key in left:
             assert torch.equal(left[key], right[key])
+
+
+def test_all_genome_mode_trains_end_to_end(workspace, tracks):
+    import yaml
+    from enhancer_pleiotropy_model.config import load_config
+    from enhancer_pleiotropy_model.data.prepare import prepare
+    from enhancer_pleiotropy_model.data.regression import read_windows
+    from enhancer_pleiotropy_model.models import load_regressor
+
+    data_cfg = yaml.safe_load((workspace / "data.yaml").read_text())
+    all_dir = workspace / "data_all_genome"
+    data_cfg["output"] = str(all_dir)
+    data_cfg["allow_empty_eval"] = True
+    data_cfg["splits"] = {
+        "train": {"chromosomes": ["chrA", "chrB", "chrC"], "regions": []},
+        "validation": {"chromosomes": [], "regions": []},
+        "test": {"chromosomes": [], "regions": []},
+    }
+    cfg_path = workspace / "data_all_genome.yaml"
+    cfg_path.write_text(yaml.safe_dump(data_cfg))
+    prepare(load_config(cfg_path), only="regression")
+
+    windows = read_windows(all_dir / "regression/windows.tsv.gz", allow_empty_eval=True)
+    assert len(windows["train"]) > 0 and len(windows["validation"]) == 0 and len(windows["test"]) == 0
+
+    out = workspace / "runs_all_genome"
+    args = [
+        "train-regressor", "--config", str(ROOT / "configs/regressor_v2.yaml"),
+        *overrides([
+            f"data={all_dir / 'regression'}", f"tracks={tracks}", f"output={out}", "device=cpu",
+            "training.all_folds=true", "training.post_warmup_decay_epochs=1",
+            "training.num_workers=0", "training.snapshot_every_epochs=1", "training.compile=false",
+            *TINY_REGRESSOR,
+        ]),
+    ]
+    main(args)
+    run = out / "conditioned_cnn"
+    best = run / "best_model.pt"
+    assert best.is_file()
+    for ep in (1, 2):
+        assert (run / "checkpoints" / f"epoch_{ep:03d}.pt").is_file()
+    model, meta = load_regressor(best)
+    assert meta["epoch"] == 2 and model.assay_interaction == "h3_to_atac"
+    metrics = json.loads((run / "metrics.json").read_text())
+    assert metrics["best_epoch"] == 2 and metrics["best_validation_score"] is None
+    main(args + ["--resume"])
+    assert len(json.loads((run / "history.json").read_text())) == 2

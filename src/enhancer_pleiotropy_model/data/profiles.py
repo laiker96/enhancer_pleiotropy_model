@@ -22,7 +22,7 @@ def bigwig_path(directory: Path, context: str, assay: str) -> Path:
     return Path(directory) / f"{context}.{assay}.mean.background_tmm.bw"
 
 
-def read_target_coordinates(windows: Path, target_bp: int):
+def read_target_coordinates(windows: Path, target_bp: int, *, allow_empty_eval: bool = False):
     """Row-ordered centred target intervals, grouped by split and chromosome."""
     grouped = {split: {} for split in SPLITS}
     counts = dict.fromkeys(SPLITS, 0)
@@ -37,7 +37,7 @@ def read_target_coordinates(windows: Path, target_bp: int):
             indices.append(counts[split])
             starts.append(start)
             counts[split] += 1
-    if any(count == 0 for count in counts.values()):
+    if (counts["train"] == 0) if allow_empty_eval else any(count == 0 for count in counts.values()):
         raise ValueError(f"Dataset has an empty split: {counts}")
     return counts, {split: {chrom: (np.asarray(i, np.int64), np.asarray(s, np.int64))
                             for chrom, (i, s) in by_chrom.items()}
@@ -66,12 +66,13 @@ def binned_means(bigwig, chrom: str, starts: np.ndarray, target_bp: int, bin_bp:
 
 
 def build_profiles(*, windows: Path, bigwig_dir: Path, output_dir: Path, assay: str,
-                   contexts: tuple[str, ...], target_bp: int, bin_bp: int) -> dict:
+                   contexts: tuple[str, ...], target_bp: int, bin_bp: int,
+                   allow_empty_eval: bool = False) -> dict:
     import pyBigWig
 
     if target_bp % bin_bp or target_bp % 2:
         raise ValueError("Profile target must be even and divisible by the bin size")
-    counts, grouped = read_target_coordinates(windows, target_bp)
+    counts, grouped = read_target_coordinates(windows, target_bp, allow_empty_eval=allow_empty_eval)
     paths = {context: bigwig_path(bigwig_dir, context, assay) for context in contexts}
     missing = [str(p) for p in paths.values() if not p.is_file()]
     if missing:

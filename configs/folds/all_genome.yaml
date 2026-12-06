@@ -1,0 +1,57 @@
+# Whole-genome training set (all dm6 chromosomes, no held-out split) for AlphaGenome-style teachers.
+# Dataset preparation: `epm prepare-data --config configs/folds/all_genome.yaml --only regression`
+
+atlas: atlas/drosophila_ccre_regulatory_analysis_bundle_v4
+output: data_folds/all_genome
+tracks: data/tracks                # base-resolution tracks (prepare-data --only tracks), shared by all folds
+allow_empty_eval: true
+
+inputs:
+  reference_fasta: ${atlas}/reference/dm6.fa
+  blacklist: ${atlas}/reference/dm6.blacklist.bed              # ENCODE dm6 blacklist v2
+  master_dhs: ${atlas}/regulatory/master_dhs/master_dhs.bed
+  master_dhs_summits: ${atlas}/regulatory/master_dhs/master_dhs_summits.bed
+  catalog: ${atlas}/catalog/master_elements_wide.tsv.gz
+  bigwigs: ${atlas}/regulatory/normalized_mean_bigwig            # <context>.<assay>.mean.background_tmm.bw
+  h3k27ac_peaks: ${atlas}/regulatory/h3k27ac/peaks
+  h3k27ac_peak_file: "{library}_peaks.broadPeak"
+  h3k27ac_libraries:                 # replicate peak sets per context
+    ab: [ab_h3k27ac_rep1, ab_h3k27ac_rep2]
+    e13: [e13_h3k27ac_rep1, e13_h3k27ac_rep2]
+    e5: [e5_h3k27ac_rep1, e5_h3k27ac_rep2]
+    ead: [ead_h3k27ac_rep1]
+    hid: [hid_h3k27ac_rep1, hid_h3k27ac_rep2]
+    lb: [lb_h3k27ac_rep1, lb_h3k27ac_rep2]
+    o: [o_h3k27ac_cutrun_rep1]
+    wid: [wid_h3k27ac_gfp2, wid_h3k27ac_gfp3]
+
+splits:
+  train:
+    chromosomes: [chr2L, chr2R, chr3L, chr3R, chr4, chrX, chrUn_CP007081v1, chrUn_CP007120v1, chrY]
+    regions: []
+  validation:
+    chromosomes: []
+    regions: []
+  test:
+    chromosomes: []
+    regions: []
+
+regression:                        # genome-wide windows for regressor training
+  seed: 20260829
+  target_bp: 512                   # central target; input = target + 2 x flank = 2,048 bp
+  flank_bp: 768
+  train_stride_bp: 128
+  validation_stride_bp: 256
+  background_to_peak_ratio: 1.0    # background windows kept per regulatory window
+  block_size_bp: 1000000
+  atac_profile_bp: 512             # 32 x 16-bp bins
+  h3k27ac_profile_bp: 1536         # 96 x 16-bp bins (pooled to 24 x 64 bp in training)
+
+enhancers:
+  classes: [distal_enhancer_like, proximal_enhancer_like]
+  h3k27ac_background_percentile: 0.6
+
+background:
+  seed: 20260916
+  test_seed: 20260915
+  gc_caliper: 0.02

@@ -32,7 +32,7 @@ class Window:
     sequence: str
 
 
-def read_windows(path: Path) -> dict[str, list[Window]]:
+def read_windows(path: Path, *, allow_empty_eval: bool = False) -> dict[str, list[Window]]:
     records = {split: [] for split in SPLITS}
     with open_text(path) as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
@@ -42,8 +42,9 @@ def read_windows(path: Path) -> dict[str, list[Window]]:
                 raise ValueError(f"{path}: coordinate/sequence mismatch for {row['record_id']}")
             records[row["split"]].append(Window(row["record_id"], row["source"], row["chrom"],
                                                 start, end, row["split"], sequence))
-    if any(not values for values in records.values()):
-        raise ValueError("Training, validation and test splits must be non-empty")
+    if (not records["train"]) if allow_empty_eval else any(not values for values in records.values()):
+        message = "Training split must be non-empty" if allow_empty_eval else "Training, validation and test splits must be non-empty"
+        raise ValueError(message)
     return records
 
 

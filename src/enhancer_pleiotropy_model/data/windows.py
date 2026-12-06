@@ -56,22 +56,25 @@ def parse_region(value: str) -> tuple[str, int, int]:
     return chrom, start, end
 
 
-def split_regions(genome: dict[str, str], splits: dict) -> dict[str, list[tuple[int, int, str]]]:
+def split_regions(genome: dict[str, str], splits: dict,
+                  *, allow_empty_eval: bool = False) -> dict[str, list[tuple[int, int, str]]]:
     """Resolve whole chromosomes and explicit intervals into disjoint split regions."""
     regions: dict[str, list[tuple[int, int, str]]] = {}
     for split in SPLITS:
-        for chrom in splits[split].get("chromosomes", []):
+        spec = splits.get(split) or {}
+        for chrom in spec.get("chromosomes", []):
             if chrom not in genome:
                 raise ValueError(f"Reference FASTA lacks chromosome {chrom}")
             regions.setdefault(chrom, []).append((0, len(genome[chrom]), split))
-        for value in splits[split].get("regions", []):
+        for value in spec.get("regions", []):
             chrom, start, end = parse_region(value)
             if chrom not in genome or end > len(genome[chrom]):
                 raise ValueError(f"Region {value!r} is outside the reference")
             regions.setdefault(chrom, []).append((start, end, split))
     present = {split for intervals in regions.values() for *_, split in intervals}
-    if present != set(SPLITS):
-        raise ValueError("Train, validation and test regions are all required")
+    if ("train" not in present) if allow_empty_eval else (present != set(SPLITS)):
+        message = "Train region is required" if allow_empty_eval else "Train, validation and test regions are all required"
+        raise ValueError(message)
     for chrom, intervals in regions.items():
         previous_end = -1
         for start, end, _ in sorted(intervals):
@@ -88,13 +91,20 @@ def containing_split(regions, chrom: str, start: int, end: int) -> str | None:
     return matches[0] if matches else None
 
 
-def balance(candidates: list[Candidate], ratio: float, seed: int):
+def balance(candidates: list[Candidate], ratio: float, seed: int, *, allow_empty_eval: bool = False):
     """Keep all regulatory windows and ceil(ratio * n) random background windows per split."""
     selected, counts = [], {}
     for split_index, split in enumerate(SPLITS):
         peaks = [w for w in candidates if w.split == split and w.source in REGULATORY_SOURCES]
         backgrounds = [w for w in candidates if w.split == split and w.source == BACKGROUND_SOURCE]
         if not peaks or not backgrounds:
+            if allow_empty_eval and split != "train" and not peaks and not backgrounds:
+                counts[split] = {
+                    "candidate_peak_overlap": 0, "candidate_background": 0,
+                    "selected_peak_overlap": 0, "selected_background": 0,
+                    "candidate_by_source": dict.fromkeys(ALL_SOURCES, 0),
+                }
+                continue
             raise ValueError(f"Both regulatory and background windows are required in {split}")
         retained = min(len(backgrounds), math.ceil(len(peaks) * ratio))
         selected.extend(peaks)
@@ -113,13 +123,14 @@ def build_windows(
     h3k27ac_peaks: Path, bigwig_paths: list[Path], splits: dict, output: Path,
     metadata_path: Path, target_bp: int, flank_bp: int, train_stride_bp: int,
     validation_stride_bp: int, background_to_peak_ratio: float, block_size_bp: int, seed: int,
+    allow_empty_eval: bool = False,
 ) -> dict:
     import pyBigWig
 
     if target_bp % train_stride_bp or target_bp % validation_stride_bp:
         raise ValueError("target_bp must be a multiple of both strides")
     genome, chromosome_order = read_fasta(reference_fasta)
-    regions = split_regions(genome, splits)
+    regions = split_regions(genome, splits, allow_empty_eval=allow_empty_eval)
     for path in bigwig_paths:  # the profiles step reads these; fail early on a mismatch
         with pyBigWig.open(str(path)) as handle:
             lengths = handle.chroms()
@@ -180,7 +191,7 @@ def build_windows(
             add(chrom, summit - target_bp // 2, "dhs_summit_centered")
 
     pool = list(candidates.values())
-    selected, sampling_counts = balance(pool, background_to_peak_ratio, seed)
+    selected, sampling_counts = balance(pool, background_to_peak_ratio, seed, allow_empty_eval=allow_empty_eval)
     rank = {chrom: index for index, chrom in enumerate(chromosome_order)}
     selected.sort(key=lambda w: (rank[w.chrom], w.target_start, w.source))
 

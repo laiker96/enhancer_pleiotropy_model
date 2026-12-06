@@ -51,6 +51,7 @@ def prepare(config: dict, only: str | None = None) -> None:
         return
     regression, classification = root / "regression", root / "classification"
     r = config["regression"]
+    allow_empty_eval = bool(config.get("allow_empty_eval", False))
     if only in (None, "regression"):
         log("building the H3K27ac consensus peak set")
         consensus = regression / "h3k27ac_consensus.bed"
@@ -64,14 +65,15 @@ def prepare(config: dict, only: str | None = None) -> None:
             target_bp=r["target_bp"], flank_bp=r["flank_bp"], train_stride_bp=r["train_stride_bp"],
             validation_stride_bp=r["validation_stride_bp"],
             background_to_peak_ratio=r["background_to_peak_ratio"], block_size_bp=r["block_size_bp"],
-            seed=r["seed"])
+            seed=r["seed"], allow_empty_eval=allow_empty_eval)
         log(f"windows per split: {windows['window_counts']} "
             "(manuscript: train 757,401, validation 53,313, test 140,318)")
         for assay in ASSAYS:
             log(f"extracting {assay} profiles")
             build_profiles(windows=regression / "windows.tsv.gz", bigwig_dir=Path(config["inputs"]["bigwigs"]),
                            output_dir=regression / "profiles" / assay, assay=assay, contexts=CONTEXTS,
-                           target_bp=r[f"{assay}_profile_bp"], bin_bp=SOURCE_BIN_BP)
+                           target_bp=r[f"{assay}_profile_bp"], bin_bp=SOURCE_BIN_BP,
+                           allow_empty_eval=allow_empty_eval)
         write_json(regression / "prepared.json", {"config": {k: v for k, v in config.items() if k[0] != "_"},
                                                   "window_counts": windows["window_counts"]})
     if only in (None, "classification"):
