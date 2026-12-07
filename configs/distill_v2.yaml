@@ -1,0 +1,72 @@
+# Model v2 teacher-student distillation (docs/plan_v2.md): `epm distill-regressor --config configs/distill_v2.yaml`
+
+data: data_folds/all_genome/regression
+tracks: data/tracks                # base-resolution tracks for +-64-bp shifts & deletion flanks
+output: runs_v2/all_genome/student # written to <output>/<architecture>/best_model.pt
+architecture: conditioned_cnn
+seed: 20260910
+device: cuda                       # cuda | cpu | auto
+
+model:
+  dropout: 0.1
+  head_dropout: 0.1
+  width_scale: 1.5
+  condition_stem: false
+  assay_interaction: h3_to_atac
+  assay_interaction_layers: 2
+
+distillation:
+  teachers:
+    - runs_v2/all_genome/seed_20260901/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260902/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260903/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260904/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260905/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260906/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260907/conditioned_cnn/best_model.pt
+    - runs_v2/all_genome/seed_20260908/conditioned_cnn/best_model.pt
+  teachers_per_step: null          # null averages all teachers per batch; int >= 1 subsamples per step
+  teacher_strand_average: true     # average teacher forward + reverse-complement targets
+  compile_teachers: false          # eager bf16 + set_unpadded avoids 8x torch.compile startup
+  substitution_rate: 0.04          # AlphaGenome-style 4% uniform ACGT random substitutions
+  sv_probability: 0.25             # per-window probability of a short indel or inversion
+  sv_min_bp: 1
+  sv_max_bp: 20
+  sv_types: [deletion, insertion, inversion]
+  sv_margin_bp: 256
+  clean_probability: 0.1           # fraction of shifted windows left unmutated
+
+training:
+  all_folds: true
+  epochs: 25
+  batch_size: 64
+  eval_batch_size: 32
+  num_workers: 4
+  snapshot_every_epochs: 5
+  mixed_precision: bf16
+  deterministic: false
+  tf32: false
+  max_learning_rate: 5.0e-4
+  warmup_fraction: 0.025
+  post_warmup_decay_epochs: 24.375
+  post_warmup_learning_rate: 0.0
+  plateau_factor: 0.5
+  plateau_patience: 3
+  plateau_threshold: 1.0e-4
+  minimum_learning_rate: 1.0e-6
+  weight_decay: 0.01
+  gradient_clip_norm: 1.0
+  rc_probability: 0.5
+  checkpoint_every_batches: 500
+  ema_decay: 0.999
+  rc_consistency_weight: 0.5
+  max_shift_bp: 64
+  fast_path: true
+  compile: true
+  max_batches_per_epoch: null
+  max_validation_batches: null
+
+loss:
+  positional_weight: 5.0
+  cross_context_weight: 5.0
+  auxiliary_weight: 1.0

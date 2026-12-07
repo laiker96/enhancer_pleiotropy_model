@@ -32,6 +32,11 @@ def cmd_train_regressor(args) -> None:
     train_regressor(load_config(args.config, _overrides(args)), resume=args.resume)
 
 
+def cmd_distill_regressor(args) -> None:
+    from .training.distill import distill_regressor
+    distill_regressor(load_config(args.config, _overrides(args)), resume=args.resume)
+
+
 def cmd_train_classifier(args) -> None:
     from .training.classifier import train_classifier
     train_classifier(load_config(args.config, _overrides(args)), resume=args.resume)
@@ -117,6 +122,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = add("train-regressor", cmd_train_regressor, "pretrain an ATAC/H3K27ac profile regressor",
               "configs/regressor.yaml")
+    sub.add_argument("--architecture", choices=REGRESSOR_ARCHITECTURES)
+    sub.add_argument("--device", help="cuda, cpu or auto")
+    sub.add_argument("--resume", action="store_true", help="continue from last_checkpoint.pt")
+
+    sub = add("distill-regressor", cmd_distill_regressor,
+              "distill a frozen teacher ensemble into a single student regressor",
+              "configs/distill_v2.yaml")
     sub.add_argument("--architecture", choices=REGRESSOR_ARCHITECTURES)
     sub.add_argument("--device", help="cuda, cpu or auto")
     sub.add_argument("--resume", action="store_true", help="continue from last_checkpoint.pt")
