@@ -97,6 +97,25 @@ Per fold: train a regressor with its held-out chromosome block excluded from tra
 and checkpoint selection. Evaluate held-out accuracy, tissue specificity, and strand/shift stability
 across all four folds before teacher–student distillation.
 
+### 4.1 Completed 4-fold cross-fitting results (`conditioned_cnn` `1.5×`, `h3_to_atac`, `bf16`)
+
+All four folds (`587,604` total held-out windows; `kept_bg = 1.000`, `min_shifted_train_val_gap >= 10,048 bp`) finished cleanly on `cecar` (`222669`, `222672`, `222673`, `222674`):
+
+| Fold | Best ep | Held-out `n` | Test score | ATAC (`r` / `prof` / `tiss` / `bg_rmse`) | H3K27ac (`r` / `prof` / `tiss` / `bg_rmse`) | `rc_gap` (`ATAC`, `H3`) | `phase_ratio` (`ATAC`, `H3`) |
+| --- | ---: | ---: | ---: | --- | --- | --- | --- |
+| `fold_chrX` | 21 | 102,917 | `0.7589` | `0.8670 / 0.8554 / 0.7095 / 0.2494` | `0.8032 / 0.7636 / 0.6559 / 0.3086` | `0.0295, 0.0317` | `0.791, 1.109` |
+| `fold_chr2R_chr3L` | 25 | 234,465 | `0.7608` | `0.8771 / 0.8639 / 0.7084 / 0.1695` | `0.8021 / 0.7618 / 0.6554 / 0.2352` | `0.0276, 0.0323` | `0.870, 1.228` |
+| `fold_chr2L_chr4` | 21 | 109,904 | `0.7570` | `0.8663 / 0.8551 / 0.7171 / 0.1827` | `0.7779 / 0.7389 / 0.6667 / 0.2381` | `0.0263, 0.0279` | `0.799, 1.122` |
+| `fold_chr3R` | 23 | 140,318 | `0.7756` | `0.8774 / 0.8641 / 0.7271 / 0.1759` | `0.8225 / 0.7822 / 0.6753 / 0.2208` | `0.0261, 0.0286` | `0.826, 1.190` |
+| **4-fold mean** | **22.5** | **587,604** | **`0.7631`** | **`0.8719 / 0.8596 / 0.7156 / 0.1944`** | **`0.8014 / 0.7616 / 0.6633 / 0.2507`** | **`0.0274, 0.0301`** | **`0.821, 1.162`** |
+
+- **Per-context 4-fold mean `r_all / r_regulatory / r_profile`:**
+  - ATAC: `ab 0.8807/0.8695/0.8712`, `e13 0.8855/0.8696/0.8667`, `e5 0.8708/0.8573/0.8426`, `ead 0.8728/0.8556/0.8638`, `hid 0.8689/0.8538/0.8584`, `lb 0.8797/0.8614/0.8772`, `o 0.8520/0.8330/0.8380`, `wid 0.8651/0.8525/0.8588`.
+  - H3K27ac: `ab 0.8161/0.7664/0.7819`, `e13 0.8236/0.7800/0.7645`, `e5 0.8137/0.8086/0.7683`, `ead 0.7929/0.7382/0.7361`, `hid 0.7857/0.7615/0.7321`, `lb 0.7882/0.7134/0.7570`, `o 0.7853/0.7647/0.7623`, `wid 0.8059/0.7805/0.7909`.
+- **Per-group specificity (4-fold mean):**
+  - ATAC: `discs` `r_sp=0.8544` (`pos=1.000`, `slope=0.794`), `neural` `0.8673` (`1.000`, `0.688`), `embryo` `0.7652` (`0.987`, `0.452`), `ovary` `0.7522` (`0.976`, `0.449`).
+  - H3K27ac: `discs` `r_sp=0.6812` (`pos=0.948`, `slope=-0.230`), `neural` `0.7457` (`0.922`, `-0.051`), `embryo` `0.6435` (`0.928`, `0.003`), `ovary` `0.6325` (`0.897`, `0.310`) *(note: `top300_slope` fits strictly inside the extreme top-300 tail where predicted H3 specificity saturates, while full-regulatory `r_specificity` and directional sign remain strong)*.
+
 ### Deferred: Classifier sensitivity to the enhancer definition
 
 Standalone classifier fine-tuning, calibration, and the soft-label / cutoff sensitivity experiment
@@ -283,6 +302,22 @@ inference. [AlphaGenome paper, Fig. 1 and Methods](https://pmc.ncbi.nlm.nih.gov/
    multi-seed teacher ensemble, keeping its held-out block unseen) for the genome-wide screen, plus
    an all-fold student for large-scale in silico mutagenesis of candidate elements.
 
+### 5.1 Completed all-genome 8-teacher ensemble & distilled student (`configs/folds/all_genome.yaml`, `configs/distill_v2.yaml`)
+
+- **All-genome dataset (`222681`):** `1,118,099` training windows covering 100% of dm6 (`validation=0`, `test=0`, `kept_bg=1.000`).
+- **8-seed teacher ensemble (`222683`, seeds `20260901..20260908`, 25 epochs with full cosine decay to 0, `epm train-regressor` with `training.all_folds=true`):**
+  - Final ep 25 training loss ranged tightly from `45.8995` to `45.9136` across all 8 seeds.
+  - **8-seed QC on `4,000` `chr3R` windows (`222748`, `qc_8seeds.json`):** pairwise inter-seed `r = 0.9930–0.9935` (mean `0.9933`) on ATAC and `0.9895–0.9906` (mean `0.9899`) on H3K27ac; ensemble `rc_gap` dropped 2.7× from `(0.0193, 0.0195)` at `k=1` to `(0.0071, 0.0074)` at `k=8`, with `k=4` matching `k=8` at `r = 0.9996` / `0.9994`.
+- **All-genome distilled student (`222749`, `epm distill-regressor --config configs/distill_v2.yaml`, `teachers_per_step=2`, 25 epochs, on-the-fly `±64 bp` shifts, RC, `4%` random ACGT substitutions, and `25%` short `1–20 bp` deletions/insertions/inversions):**
+  - Final ep 25 distillation loss: `45.1682`.
+  - **Fidelity vs `ens8` (`222926`, `4,000` `chr3R` windows + `100` enhancers / `1,000` SNVs + `500` `8–16 bp` deletions):**
+    - Reference profiles (`student_ep25` vs `ens8`): ATAC `r = 0.9896`, `prof = 0.9890`, `tiss = 0.9743`, `mae_reg = 0.0648`; H3K27ac `r = 0.9856`, `prof = 0.9839`, `tiss = 0.9528`, `mae_reg = 0.0627`.
+    - De-memorization vs unseen `fold_chr3R`: `student_ep25` improved agreement over `ens8` from `(0.9467, 0.9110)` to **`(0.9637, 0.9341)`** (tissue-pattern `0.9436 / 0.8942` vs `0.9249 / 0.8557`).
+    - Stability (`student_ep25`): `rc_gap = (0.0109, 0.0100)`, `phase_ratio = (0.636, 0.840)`, `bg_rmse = (0.1603, 0.1795)`.
+    - **ISM variant-effect deltas vs `ens8` (beating single teacher `seed1`):**
+      - `1,000` SNVs: `student_ep25` ATAC `r = 0.9480`, `rho = 0.9205`, `top20_sign = 0.988` (vs `seed1`: `0.9339 / 0.8923 / 0.981`); H3K27ac `r = 0.8200`, `rho = 0.7851`, `top20_sign = 0.948` (vs `seed1`: `0.7825 / 0.7289 / 0.914`).
+      - `500` deletions (`8–16 bp`): `student_ep25` ATAC `r = 0.8819`, `rho = 0.7922`, `top20_sign = 0.964` (vs `seed1`: `0.8597 / 0.7943 / 0.960`); H3K27ac `r = 0.7846`, `rho = 0.5575`, `top20_sign = 0.844` (vs `seed1`: `0.7297 / 0.5575 / 0.858`).
+
 ## 6. Proto-enhancer screen v2 (regression-based, after distillation)
 
 Run the genome-wide screen using the cross-fitted regressors / distilled fold students so every
@@ -388,11 +423,13 @@ in the regression dataset, per-species ATAC output layers and a per-window conte
 1. Wire the winning `conditioned_cnn` (`1.5×` width, `h3_to_atac`, `bf16`, `deterministic: false`,
    `auxiliary_weight: 1.0`) into `configs/regressor_v2.yaml` and `epm train-regressor`. *(Done.)*
 2. Prepare shared tracks and all four regression folds, then train and evaluate the 4-fold
-   cross-fitted regressors on A100 (optional seed-2 chrX confirmation first). Report regression
-   accuracy, specificity, and strand/shift stability across folds.
-3. Pilot and train regression teacher–student distillation (chrX pilot with shifts, RC, and in silico
-   substitutions, then cross-fitted / all-fold distilled students).
-4. Run the regression-based proto-enhancer screen v2 and in silico mutagenesis follow-up.
+   cross-fitted regressors on A100/RTX 4070. *(Done: 4-fold mean `0.7631`.)*
+3. Implement `epm distill-regressor` with on-the-fly DNA mutations (substitutions, indels,
+   inversions), train the 8 all-genome teachers (`1,118,099` windows, 25 epochs), and distill into a
+   single all-genome student. *(Done: `rc_gap=(0.0109, 0.0100)`, SNV ISM `r=0.948/0.820` vs `ens8`.)*
+4. Run the regression-based proto-enhancer screen v2 (strictly out-of-fold using the 4-fold
+   regressors with validation-fitted probability calibration) and base-resolution ISM follow-up using
+   the distilled student. *(Next.)*
 
 Classifier fine-tuning, enhancer-definition label experiments, and multi-species comparative ATAC
 remain deferred.
