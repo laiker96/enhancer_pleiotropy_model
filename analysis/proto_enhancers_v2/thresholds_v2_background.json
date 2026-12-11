@@ -1,0 +1,131 @@
+{
+  "n": 40332,
+  "device": "cuda",
+  "seconds": 54.0,
+  "population": "enhancers_plus_background_1to1",
+  "feature_sets": {
+    "fold_chr2L_chr4": "joint_cross_ctx_sat",
+    "fold_chr2R_chr3L": "joint_cross_ctx_sat",
+    "fold_chr3R": "joint_cross_ctx_sat",
+    "fold_chrX": "joint_cross_ctx_sat"
+  },
+  "windows_per_second": 747.3,
+  "contexts": {
+    "ab": {
+      "median_p_active_enhancers": 0.556190795072197,
+      "median_p_active_enhancers_test": 0.556190795072197,
+      "median_p_all_enhancers": 0.05433560135356717,
+      "q25_p_active": 0.27162331337534296,
+      "q75_p_active": 0.7690036033771093,
+      "prevalence": 0.24563621937915303,
+      "positives": 9907
+    },
+    "e13": {
+      "median_p_active_enhancers": 0.45168768465897596,
+      "median_p_active_enhancers_test": 0.45168768465897596,
+      "median_p_all_enhancers": 0.052533074872896726,
+      "q25_p_active": 0.20819681577341329,
+      "q75_p_active": 0.6651630752328016,
+      "prevalence": 0.18419617177427353,
+      "positives": 7429
+    },
+    "e5": {
+      "median_p_active_enhancers": 0.3702525894442819,
+      "median_p_active_enhancers_test": 0.3702525894442819,
+      "median_p_all_enhancers": 0.026241286714601984,
+      "q25_p_active": 0.13950680932910467,
+      "q75_p_active": 0.6347176792569537,
+      "prevalence": 0.12178915005454725,
+      "positives": 4912
+    },
+    "ead": {
+      "median_p_active_enhancers": 0.5573224328294728,
+      "median_p_active_enhancers_test": 0.5573224328294728,
+      "median_p_all_enhancers": 0.15410801503216515,
+      "q25_p_active": 0.3046947899563863,
+      "q75_p_active": 0.7237026381150803,
+      "prevalence": 0.30149757016760886,
+      "positives": 12160
+    },
+    "hid": {
+      "median_p_active_enhancers": 0.5696041616186843,
+      "median_p_active_enhancers_test": 0.5696041616186843,
+      "median_p_all_enhancers": 0.08525953222615903,
+      "q25_p_active": 0.27348126723871735,
+      "q75_p_active": 0.7580458251278359,
+      "prevalence": 0.2545621342854309,
+      "positives": 10267
+    },
+    "lb": {
+      "median_p_active_enhancers": 0.5409790303678041,
+      "median_p_active_enhancers_test": 0.5409790303678041,
+      "median_p_all_enhancers": 0.1625627675302716,
+      "q25_p_active": 0.25241020721038043,
+      "q75_p_active": 0.7606133398439683,
+      "prevalence": 0.3172666865020331,
+      "positives": 12796
+    },
+    "o": {
+      "median_p_active_enhancers": 0.48911634916499347,
+      "median_p_active_enhancers_test": 0.48911634916499347,
+      "median_p_all_enhancers": 0.06429111779013272,
+      "q25_p_active": 0.1796416630534009,
+      "q75_p_active": 0.7648837928266523,
+      "prevalence": 0.2545621342854309,
+      "positives": 10267
+    },
+    "wid": {
+      "median_p_active_enhancers": 0.5751362971321108,
+      "median_p_active_enhancers_test": 0.5751362971321108,
+      "median_p_all_enhancers": 0.09370103234372396,
+      "q25_p_active": 0.3026103302768257,
+      "q75_p_active": 0.7472798944399852,
+      "prevalence": 0.26162848358623425,
+      "positives": 10552
+    }
+  },
+  "per_fold_medians": {
+    "fold_chr2L_chr4": {
+      "ab": 0.5451985451981954,
+      "e13": 0.45221925094415205,
+      "e5": 0.33535752371742833,
+      "ead": 0.5344314032957926,
+      "hid": 0.5502601438705613,
+      "lb": 0.44374631264910724,
+      "o": 0.4435830062629674,
+      "wid": 0.5551453930009365
+    },
+    "fold_chr2R_chr3L": {
+      "ab": 0.5414217255857486,
+      "e13": 0.4280287079786457,
+      "e5": 0.34507824563579,
+      "ead": 0.5398765456791963,
+      "hid": 0.5435027930170054,
+      "lb": 0.5109034404275482,
+      "o": 0.4537290665412498,
+      "wid": 0.5549865688587072
+    },
+    "fold_chr3R": {
+      "ab": 0.5397950489763047,
+      "e13": 0.41840905848245913,
+      "e5": 0.3522221597228642,
+      "ead": 0.5583376157397905,
+      "hid": 0.6018821140754056,
+      "lb": 0.5785966650191174,
+      "o": 0.4862161004591597,
+      "wid": 0.5961498752639798
+    },
+    "fold_chrX": {
+      "ab": 0.6254826716531698,
+      "e13": 0.5918836918217689,
+      "e5": 0.5092959047521048,
+      "ead": 0.617907811020972,
+      "hid": 0.6126068553079147,
+      "lb": 0.6561567851780673,
+      "o": 0.6002984699868404,
+      "wid": 0.6277304901914313
+    }
+  },
+  "median_predicted_breadth_all": 1.4567535411325805,
+  "median_observed_breadth": 1.0
+}

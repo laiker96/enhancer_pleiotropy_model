@@ -1,0 +1,63 @@
+{
+  "window": 1000,
+  "step": 100,
+  "input_bp": 2048,
+  "contexts": [
+    "ab",
+    "e13",
+    "e5",
+    "ead",
+    "hid",
+    "lb",
+    "o",
+    "wid"
+  ],
+  "population": "enhancers_plus_background_1to1",
+  "folds": {
+    "fold_chr2L_chr4": {
+      "checkpoint": "runs_v2/fold_chr2L_chr4/regressors/conditioned_cnn/best_model.pt",
+      "checkpoint_sha256": "a16ddc60cd537bc2c95b9c455c282cecca705d8f5d892fe36b83a25cd89d1e85",
+      "calibration_sha256": "bcc00303b12aa85ad861b90e9c2590a0bc2555a0992cce688206b0a9a6356783",
+      "feature_set": "joint_cross_ctx_sat"
+    },
+    "fold_chr2R_chr3L": {
+      "checkpoint": "runs_v2/fold_chr2R_chr3L/regressors/conditioned_cnn/best_model.pt",
+      "checkpoint_sha256": "99b4a105c354f80e934bd9ebd06547583062a52a94844ebd7984a9fd4b13fd26",
+      "calibration_sha256": "b33de2b94dee2b3b521d9458cceaa813a76c86404bc54dc7a22232b881443b91",
+      "feature_set": "joint_cross_ctx_sat"
+    },
+    "fold_chr3R": {
+      "checkpoint": "runs_v2/fold_chr3R/regressors/conditioned_cnn/best_model.pt",
+      "checkpoint_sha256": "a0cd4f0391df10461160d5006088eb71e36898da471cd109371ee081b073d626",
+      "calibration_sha256": "cff59ca48b5f6f530dc889a837a7b236d3953233cef4668187d17e030a053612",
+      "feature_set": "joint_cross_ctx_sat"
+    },
+    "fold_chrX": {
+      "checkpoint": "runs_v2/fold_chrX/regressors/conditioned_cnn/best_model.pt",
+      "checkpoint_sha256": "836f78425e48a2403035f2a4f59d57c3f759ee9d878f64e8b5ee0b692580d884",
+      "calibration_sha256": "982a846f797816d56bc656acbfc403de36a771a3038d9a0213219b94954d42ef",
+      "feature_set": "joint_cross_ctx_sat"
+    }
+  },
+  "chrom_to_fold": {
+    "chr2L": "fold_chr2L_chr4",
+    "chr4": "fold_chr2L_chr4",
+    "chr2R": "fold_chr2R_chr3L",
+    "chr3L": "fold_chr2R_chr3L",
+    "chr3R": "fold_chr3R",
+    "chrX": "fold_chrX"
+  },
+  "genome": "/home/aaltamirano/ian_enhancer_pleiotropy/experiments/four_fold_v2_20261205/atlas/drosophila_ccre_regulatory_analysis_bundle_v4/reference/dm6.fa",
+  "blacklist": "/home/aaltamirano/ian_enhancer_pleiotropy/experiments/four_fold_v2_20261205/atlas/drosophila_ccre_regulatory_analysis_bundle_v4/reference/dm6.blacklist.bed",
+  "device": "cuda (torch.bfloat16)",
+  "windows": {
+    "chr2L": 229139,
+    "chr2R": 246810,
+    "chr3L": 273843,
+    "chr3R": 312360,
+    "chr4": 12543,
+    "chrX": 227584
+  },
+  "total_windows": 1302279,
+  "minutes": 29.08
+}

@@ -1,0 +1,56 @@
+{
+  "candidates": 11238,
+  "tier": "closed",
+  "ceilings": {
+    "atac": 2.155410051345825,
+    "h3k27ac": 2.663985013961792
+  },
+  "cascade": [
+    {
+      "step": "candidates",
+      "remaining": 11238,
+      "removed": 0
+    },
+    {
+      "step": "not blacklisted",
+      "remaining": 11238,
+      "removed": 0
+    },
+    {
+      "step": "outside every master DHS (criterion 2a)",
+      "remaining": 477,
+      "removed": 10761
+    },
+    {
+      "step": "ATAC max < 2.2 in all contexts (2b)",
+      "remaining": 182,
+      "removed": 295
+    },
+    {
+      "step": "H3K27ac max < 2.7 in all contexts (2c)",
+      "remaining": 125,
+      "removed": 57
+    },
+    {
+      "step": "no GAF or Grh motif (criterion 3)",
+      "remaining": 76,
+      "removed": 49
+    },
+    {
+      "step": "nearest TSS open in >= 1 context(s) (criterion 5)",
+      "remaining": 29,
+      "removed": 47
+    },
+    {
+      "step": "TSS 1000-2000 bp away (criterion 6)",
+      "remaining": 2,
+      "removed": 27
+    }
+  ],
+  "tss_distance_window": [
+    1000,
+    2000
+  ],
+  "min_open_tss_contexts": 1,
+  "trained_negatives_among_passing": 1
+}
