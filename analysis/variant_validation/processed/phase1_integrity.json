@@ -1,0 +1,89 @@
+{
+  "huynh2023_supp2": {
+    "n_causal": 414,
+    "n_multiallelic_first_alt_used": 4,
+    "n_controls": 828,
+    "n_total_pairs": 1242,
+    "n_ref_exact_dm6": 414,
+    "n_in_central_512bp_atac": 414,
+    "n_hamming_1_causal": 414,
+    "n_hamming_1_ctrl": 828,
+    "ctrl_eligible_pool_by_chrom": {
+      "chr2L": 538,
+      "chr2R": 527,
+      "chr3L": 634,
+      "chr3R": 709,
+      "chrX": 659
+    },
+    "ctrl_abs_dist_diff_median": 6.0,
+    "ctrl_abs_dist_diff_max": 15,
+    "ctrl_fallback_gt15bp": 0,
+    "unique_sequences": 2244,
+    "unique_sequences_by_fold": {
+      "fold_chr2L_chr4": 370,
+      "fold_chr2R_chr3L": 1005,
+      "fold_chr3R": 529,
+      "fold_chrX": 340
+    },
+    "causal_by_fold": {
+      "fold_chr2L_chr4": 66,
+      "fold_chr2R_chr3L": 187,
+      "fold_chr3R": 98,
+      "fold_chrX": 63
+    }
+  },
+  "deepstarr2022": {
+    "all_instances": {
+      "counts": {
+        "retained": 4745,
+        "excluded_non_main_chrom": 215,
+        "hk_na": 8,
+        "dev_na": 25
+      },
+      "by_fold": {
+        "fold_chr2L_chr4": 951,
+        "fold_chr2R_chr3L": 1863,
+        "fold_chr3R": 988,
+        "fold_chrX": 943
+      },
+      "n_bp_mutated_min_med_max": [
+        1,
+        6.0,
+        29
+      ],
+      "sign_verified": true
+    },
+    "individual_instances": {
+      "counts": {
+        "retained": 4142,
+        "dev_na": 56,
+        "excluded_missing_wt_row": 18,
+        "hk_na": 23,
+        "excluded_non_main_chrom": 122,
+        "excluded_both_na": 1
+      },
+      "by_fold": {
+        "fold_chr2L_chr4": 683,
+        "fold_chr2R_chr3L": 1605,
+        "fold_chr3R": 940,
+        "fold_chrX": 914
+      },
+      "n_bp_mutated_min_med_max": [
+        1,
+        4.0,
+        8
+      ]
+    },
+    "wt_coord_modes": {
+      "direct_dm6": 483,
+      "dm3_liftover": 1572
+    },
+    "unique_sequences": 10942,
+    "unique_sequences_by_fold": {
+      "fold_chr2L_chr4": 2027,
+      "fold_chr2R_chr3L": 4247,
+      "fold_chr3R": 2380,
+      "fold_chrX": 2288
+    }
+  }
+}

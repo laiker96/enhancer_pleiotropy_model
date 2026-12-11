@@ -1,0 +1,1787 @@
+{
+  "reference": {
+    "dm6_fa": "/Users/i_laiker/Downloads/model_pleiotropy/reference/dm6.fa.gz",
+    "dm3ToDm6_chain": "/Users/i_laiker/Downloads/model_pleiotropy/reference/dm3ToDm6.over.chain.gz",
+    "main_chrom_lengths": {
+      "chr2L": 23513712,
+      "chr4": 1348131,
+      "chr2R": 25286936,
+      "chr3L": 28110227,
+      "chr3R": 32079331,
+      "chrX": 23542271
+    }
+  },
+  "1_flochlay2021": {
+    "allelic_imbalance": {
+      "ATAC_all_peaks_atac_X.txt": {
+        "n_rows": 338049,
+        "n_unique_features": 27427,
+        "n_padj_le_0.1": 22191,
+        "lines": {
+          "vgn399": 40189,
+          "vgn028": 47856,
+          "vgn057": 49339,
+          "vgn852": 42224,
+          "vgn307": 50998,
+          "vgn712": 43934,
+          "vgn714": 31758,
+          "vgn639": 31751
+        },
+        "times": {
+          "68h": 113253,
+          "1012h": 130883,
+          "24h": 93913
+        },
+        "feature_examples": [
+          "peak_1",
+          "peak_100",
+          "peak_1000",
+          "peak_10000",
+          "peak_10001"
+        ]
+      },
+      "K27_all_peaks_k27_X.txt": {
+        "n_rows": 279290,
+        "n_unique_features": 18540,
+        "n_padj_le_0.1": 14907,
+        "lines": {
+          "vgn639": 35206,
+          "vgn852": 35200,
+          "vgn307": 35668,
+          "vgn399": 31337,
+          "vgn057": 32503,
+          "vgn028": 38607,
+          "vgn714": 33325,
+          "vgn712": 37444
+        },
+        "times": {
+          "68h": 102853,
+          "1012h": 81708,
+          "24h": 94729
+        },
+        "feature_examples": [
+          "peak_1",
+          "peak_10",
+          "peak_100",
+          "peak_1000",
+          "peak_10000"
+        ]
+      },
+      "K4_all_peaks_k4_X.txt": {
+        "n_rows": 99458,
+        "n_unique_features": 6267,
+        "n_padj_le_0.1": 6263,
+        "lines": {
+          "vgn852": 12234,
+          "vgn714": 12713,
+          "vgn057": 12231,
+          "vgn639": 11731,
+          "vgn307": 13089,
+          "vgn028": 13328,
+          "vgn712": 13215,
+          "vgn399": 10917
+        },
+        "times": {
+          "24h": 31677,
+          "68h": 34332,
+          "1012h": 33449
+        },
+        "feature_examples": [
+          "peak_1",
+          "peak_10",
+          "peak_100",
+          "peak_1000",
+          "peak_1001"
+        ]
+      },
+      "RNA_all_genes_RNA_X.txt": {
+        "n_rows": 59582,
+        "n_unique_features": 5724,
+        "n_padj_le_0.1": 13240,
+        "lines": {
+          "vgn028": 8336,
+          "vgn057": 6936,
+          "vgn307": 7499,
+          "vgn399": 7709,
+          "vgn639": 7891,
+          "vgn712": 7043,
+          "vgn714": 6051,
+          "vgn852": 8117
+        },
+        "times": {
+          "1012h": 30485,
+          "24h": 3365,
+          "68h": 25732
+        },
+        "feature_examples": [
+          "FBgn0000014",
+          "FBgn0000015",
+          "FBgn0000022",
+          "FBgn0000024",
+          "FBgn0000036"
+        ]
+      }
+    },
+    "vcfs": {
+      "upload/VCF/usedLines.recode.vcf.gz": {
+        "samples": [
+          "DGRP-028",
+          "DGRP-057",
+          "DGRP-307",
+          "DGRP-399",
+          "DGRP-406",
+          "DGRP-517",
+          "DGRP-639",
+          "DGRP-712",
+          "DGRP-714",
+          "DGRP-852"
+        ],
+        "n_records": 1976654,
+        "n_snv": 1716137,
+        "n_indel_or_mnp": 260517,
+        "top_chroms": {
+          "chr2L": 461107,
+          "chr3L": 434190,
+          "chr3R": 408537,
+          "chr2R": 381338,
+          "chrX": 285732,
+          "chr4": 5750
+        },
+        "ref_check": {
+          "n_sampled": 3954,
+          "dm6_tested": 3954,
+          "dm6_ref_exact": 1792,
+          "dm6_ref_rate": 0.4532,
+          "dm3_lifted": 3954,
+          "dm3_ref_exact": 3953,
+          "dm3_ref_rate": 0.9997,
+          "folds_dm6": {
+            "fold_chr2L_chr4": 934,
+            "fold_chr2R_chr3L": 1631,
+            "fold_chr3R": 817,
+            "fold_chrX": 572
+          },
+          "folds_dm3": {
+            "fold_chr2L_chr4": 934,
+            "fold_chr2R_chr3L": 1632,
+            "fold_chr3R": 817,
+            "fold_chrX": 571
+          }
+        }
+      },
+      "upload/VCF/virginizer.no_MNP.vcf.gz": {
+        "samples": [
+          "virginizer"
+        ],
+        "n_records": 1017538,
+        "n_snv": 837348,
+        "n_indel_or_mnp": 180190,
+        "top_chroms": {
+          "chr3L": 232522,
+          "chr3R": 230041,
+          "chr2L": 227379,
+          "chr2R": 199818,
+          "chrX": 125664,
+          "chr4": 2114
+        },
+        "ref_check": {
+          "n_sampled": 2036,
+          "dm6_tested": 2036,
+          "dm6_ref_exact": 888,
+          "dm6_ref_rate": 0.4361,
+          "dm3_lifted": 2036,
+          "dm3_ref_exact": 2036,
+          "dm3_ref_rate": 1.0,
+          "folds_dm6": {
+            "fold_chr2L_chr4": 459,
+            "fold_chr2R_chr3L": 865,
+            "fold_chr3R": 460,
+            "fold_chrX": 252
+          },
+          "folds_dm3": {
+            "fold_chr2L_chr4": 459,
+            "fold_chr2R_chr3L": 865,
+            "fold_chr3R": 460,
+            "fold_chrX": 252
+          }
+        }
+      },
+      "gatk_variants_default_filters.vcf.gz": {
+        "samples": [
+          "vasa-cas9_dmel",
+          "2:vasa-cas9_dmel"
+        ],
+        "n_records": 866445,
+        "n_snv": 697866,
+        "n_indel_or_mnp": 168579,
+        "top_chroms": {
+          "chr2L": 216273,
+          "chr2R": 196674,
+          "chr3L": 163324,
+          "chr3R": 145318,
+          "chrX": 120498,
+          "chrY": 3677,
+          "chr4": 2162,
+          "chrX_CP007103v1_random": 299,
+          "chrUn_DS483562v1": 198,
+          "chrUn_CP007091v1": 183
+        },
+        "ref_check": {
+          "n_sampled": 1733,
+          "dm6_tested": 1733,
+          "dm6_ref_exact": 1733,
+          "dm6_ref_rate": 1.0,
+          "dm3_lifted": 1545,
+          "dm3_ref_exact": 723,
+          "dm3_ref_rate": 0.468,
+          "folds_dm6": {
+            "fold_chr2L_chr4": 437,
+            "fold_chr2R_chr3L": 720,
+            "fold_chr3R": 291,
+            "other": 44,
+            "fold_chrX": 241
+          },
+          "folds_dm3": {
+            "fold_chr2L_chr4": 433,
+            "fold_chr2R_chr3L": 649,
+            "fold_chr3R": 232,
+            "fold_chrX": 231
+          }
+        }
+      }
+    }
+  },
+  "2_aerts_caqtl": {
+    "janssens2022_supp_guide": "Supplementary Table Guide \n \nSupplementary Table 1: CellRanger statistics of the 10x Chromium runs. \nSupplementary Table 2: Adult SVM classifier metrics. \nSupplementary Table 3: GO results for optic lobe branches. \nSupplementary Table 4: Architecture and hyperparameters of DeepFlyBrain. \nSupplementary Table 5: Topic annotations and performance metrics of DeepFlyBrain. \nSupplementary Table 6: Selected patterns and thresholds to find motif instances. \nSupplementary Table 7: Summary of validation experiments. \nSupplementary Table 8: Cloned enhancers and transgenic lines made for in vivo reporter assays. \nSupplementary Table 9: Overview of eGRNs. \nSupplementary Table 10: Overview of used fly lines. \nSupplementary Table 11: Overview of used antibodies. \n \n \n ",
+    "janssens2022_tables": [
+      {
+        "file": "Table_S1.xlsx",
+        "bytes": 19463,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 27,
+            "preview": [
+              [
+                "Supplementary Table 1: CellRanger statistics of the 10x Chromium runs."
+              ],
+              [
+                "annotated_cells",
+                "bc_q30_bases_fract",
+                "cellranger-atac_version",
+                "cells_detected",
+                "frac_cut_fragments_in_peaks",
+                "frac_fragments_nfr",
+                "frac_fragments_nfr_or_nuc",
+                "frac_fragments_nuc",
+                "frac_fragments_overlapping_peaks",
+                "frac_fragments_overlapping_targets",
+                "frac_mapped_confidently",
+                "frac_waste_chimeric",
+                "frac_waste_duplicate",
+                "frac_waste_lowmapq",
+                "frac_waste_mitochondrial",
+                "frac_waste_no_barcode",
+                "frac_waste_non_cell_barcode",
+                "frac_waste_overall_nondup",
+                "frac_waste_total",
+                "frac_waste_unmapped",
+                "median_fragments_per_cell",
+                "median_per_cell_total_library_complexity",
+                "median_per_cell_unique_fragments_at_30000_RRPC",
+                "num_fragments",
+                "r1_q30_bases_fract",
+                "r2_q30_bases_fract",
+                "si_q30_bases_fract",
+                "total_usable_fragments",
+                "tss_enrichment_score",
+                "DGRP-551_hyb",
+                "DGRP-639",
+                "DGRP-409",
+                "DGRP-502",
+                "Doublets"
+              ],
+              [
+                "DFB__127e2f__DGRP_mix_DG2_Hyb-D15-D63-28278_white_pupae_12_hours",
+                "18345",
+                "0.91519838419900001",
+                "1.2.0",
+                "18345",
+                "0.70857485842300005",
+                "0.54842910701000003",
+                "0.85777302186500004",
+                "0.30934391485500001",
+                "0.74592850047299997",
+                "0.97688845122500001",
+                "0.85870072451000001",
+                "6.8899623760999996E-3",
+                "0.40043617487900002",
+                "4.4696148188499998E-2",
+                "1.05744667938E-3",
+                "2.1613398059100002E-2",
+                "0.28551931149799997",
+                "0.37440828790500003",
+                "0.77484446278399999",
+                "1.46320211036E-2",
+                "2423",
+                "3143.5577921200002",
+                "1931.02989753",
+                "447401282",
+                "0.944055518185",
+                "0.94085748650800005",
+                "None",
+                "100734876",
+                "4.2657904198700001",
+                "4020",
+                "2932",
+                "3730",
+                "2934",
+                "4729",
+                ""
+              ],
+              [
+                "DFB__2b777e__10x_scATAC_DG2_pupal_brain_24_APF",
+                "8969",
+                "0.90476613378699999",
+                "1.2.0",
+                "8969",
+                "0.73482527426199995",
+                "0.79306163699999999",
+                "0.98078095401400001",
+                "0.187719317015",
+                "0.75569837467800005",
+                "0.97855754761699998",
+                "0.83306669187399995",
+                "1.00782232635E-2",
+                "0.16629436566299999",
+                "3.3287589391299999E-2",
+                "1.01992950589E-3",
+                "2.3583978968700001E-2",
+                "0.35747881295900003",
+                "0.44669085933399999",
+                "0.61298522499800001",
+                "2.1242325246000001E-2",
+                "1523",
+                "52555593",
+                "0.90457553056700002",
+                "0.88383578996599999",
+                "0.91990190035499997",
+                "20339791",
+                "5.0492091388400002",
+                "NA",
+                "NA",
+                "NA",
+                "NA",
+                "NA",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S10.xlsx",
+        "bytes": 10823,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 27,
+            "preview": [
+              [
+                "Supplementary Table 10:  Overview of used fly lines"
+              ],
+              [
+                "Drosophila line",
+                "Source",
+                "Identifier",
+                "Genetics"
+              ],
+              [
+                "D.\u00a0melanogaster: DGRP-551",
+                "Bloomington Drosophila Stock Center",
+                "BDSC: 55026; FlyBase: FBsn0000297",
+                "Wild type"
+              ],
+              [
+                "D.\u00a0melanogaster: DGRP-409",
+                "Bloomington Drosophila Stock Center",
+                "BDSC: 28278; FlyBase: FBsn0000111",
+                "Wild type"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S11.xlsx",
+        "bytes": 16340,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 16,
+            "preview": [
+              [
+                "Supplementary Table 11:  Overview of used antibodies"
+              ],
+              [
+                "Antibody",
+                "Source",
+                "Identifier",
+                "Statements",
+                "References"
+              ],
+              [
+                "Mouse monoclonal anti-Bruchpilot (1:50 dilution)",
+                "Developmental Studies Hybridoma Bank",
+                "CAT# nc82; RRID: AB_2314866",
+                "initial publication: PMID:\u00a016543132",
+                "PMID:16543132, 17299758, 17436293, 18067151, 18302156, 18419806, 19596851, 19757495, 19837039, 19844895, 20127822, 20187142, 20445073, 20575072, 20826458, 21165976, 21246549, 22457513, 22467519, 23077158, 23105004, 23226106, 23238737, 23530210, 23678121, 23696496, 23770702, 23884941, 24505416, 24523662, 24772085, 24847281, 25139856, 25327641, 25380328, 25804740, 25855186, 25940748, 26560192, 26721856, 26762251, 26780543, 26810782, 26909026, 26919434, 26928063, 27263975, 27684367, 28045048, 28077717, 28213447, 28476120, 28625517, 28641115, 28728024, 28736172, 28756946, 28823729, 28858617, 28874527, 28875566, 28888970, 28889974, 28925357, 28943231, 28984573, 28986465, 29074576, 29097652, 29107518, 29140243, 29176602, 29537369, 29547121, 29551489, 29681474, 29691331, 29714689, 29772202, 29779874, 29909982, 29989549, 30033367, 30037833, 30084503, 30109983, 30146152, 30174187, 30209205, 30220510, 30244885, 30269992, 30270186, 30293823, 30307393, 30318147, 30332645, 30344016, 30344041, 30348941, 30415997, 30416062, 30463884, 30465650, 30467079, 30467080, 30503644, 30659087, 30661802, 30670470, 30692227, 30737130, 30782781, 30799021, 30827899, 30827912, 30865587, 30880014, 30902873, 30929291, 30948249, 31031119, 31056392, 31064979, 31112133, 31155354, 31182867, 31184585, 31221757, 31230716, 31231050, 31273786, 31327716, 31327739, 31329099, 31395429, 31484070, 31535971, 31545163, 31558620, 31661076, 31680879, 31687928, 31786014, 31786064, 31810837, 31810838, 31909826, 31939737, 31955847, 31964719, 32012264, 32255422, 32286225, 32314957, 32314964, 32463364, 32490810, 32584254, 32609087"
+              ],
+              [
+                "Rabbit polyclonal anti-GFP (1:1000 dilution)",
+                "Life Technologies",
+                "CAT# A-6455; RRID: AB_221570",
+                "Testing provided, statement: \"This Antibody was verified by Relative expression to ensure that the antibody binds to the antigen stated.\"",
+                "PMID:10518537, 10882121, 10893270, 10944533, 10950951, 11038191, 11092884, 11245583, 11257221, 11331304, 11408656, 11425858, 11598007, 11604421, 11701125, 11709152, 11733545, 11804571, 11893338, 11923411, 12034898, 12060788, 12065580, 12171923, 12242289, 12417577, 12427308, 12429833, 12446665, 12446741, 12473688, 12594037, 12663531, 12756180, 12770887, 12941901, 14514891, 14517202, 14566935, 14654842, 14684745, 14731265, 14963329, 14980497, 15031105, 15039457, 15102702, 15183512, 15196959, 15202999, 15215206, 15231566, 15265986, 15292207, 15342733, 15379887, 15385627, 15452040, 15479734, 15525536, 15537703, 15563595, 15569712, 15738386, 15857958, 15944714, 16029062, 16182291, 16207721, 16213218, 16227597, 16337911, 16339150, 16340959, 16396909, 16407284, 16407294, 16430873, 16436383, 16449188, 16492766, 16500043, 16505165, 16505384, 16517610, 16520384, 16572432, 16603631, 16606690, 16728530, 16729994, 16754680, 16754851, 16785229, 16791850, 16818883, 16818888, 16847325, 16856137, 16874801, 16874803, 16881525, 16885161, 16938850, 16938882, 17060633, 17111361, 17170705, 17194200, 17251550, 17403541, 17406512, 17436288, 17436293, 17459921, 17485489, 17487202, 17502918, 17537793, 17550639, 17551091, 17563358, 17582329, 17653191, 17700544, 17722033, 17765217, 17855618, 17868329, 17925228, 17928455, 17934211, 17953484, 18032648, 18041778, 18067151, 18094247, 18199758, 18202183, 18246068, 18287519, 18287635, 18316332, 18321591, 18333886, 18385319, 18395827, 18418072, 18425116, 18446215, 18451093, 18484956, 18498356, 18560418, 18594198, 18614681, 18616694, 18725538, 18799651, 18801932, 18826475, 18854163, 19089356, 19138410, 19176761, 19193878, 19216909, 19219036, 19232378, 19235225, 19279012, 19294449, 19304886, 19321782, 19339515, 19343226, 19350671, 19405960, 19451277, 19465598, 19474148, 19521480, 19587708, 19592131, 19614986, 19641014, 19686687, 19687299, 19758788, 19759305, 19759913, 19789182, 19835787, 19847205, 19882715, 19933217, 19957086, 20050971, 20069572, 20126250, 20151358, 20160350, 20171205, 20197654, 20212103, 20220015, 20228245, 20228253, 20331877, 20350352, 20383057, 20404107, 20437528, 20437532, 20459797, 20471381, 20478256, 20516213, 20553980, 20575070, 20575072, 20673764, 20699150, 20810787, 20878783, 20938677, 21138522, 21192077, 21304510, 21429938, 21452201, 21456014, 21460636, 21483754, 21484805, 21491425, 21536655, 21558380, 21565291, 21573057, 21616915, 21642975, 21651626, 21653826, 21674492, 21679189, 21689627, 21690299, 21695052, 21708906, 21800296, 21812965, 21839922, 21989909, 22027593, 22087843, 22114669, 22116763, 22120935, 22136066, 22171026, 22171052, 22173709, 22174071, 22219374, 22228095, 22237598, 22262902, 22383890, 22403675, 22404534, 22419816, 22422474, 22426490, 22498699, 22518840, 22553131, 22581055, 22590648, 22592759, 22627970, 22684937, 22693623, 22750239, 22792066, 22864287, 22874917, 22879948, 22893604, 22895252, 22904283, 22907756, 22934828, 22941275, 22992729, 23015759, 23029511, 23051734, 23091024, 23100440, 23124681, 23126667, 23160805, 23164453, 23175742, 23178881, 23197709, 23232763, 23292680, 23299800, 23300437, 23322576, 23370363, 23374160, 23377568, 23380069, 23389450, 23404564, 23418357, 23431056, 23439682, 23449474, 23478129, 23497113, 23510988, 23542692, 23554588, 23564455, 23604125, 23630341, 23663822, 23678122, 23690175, 23739971, 23748444, 23784863, 23843459, 23867464, 23878724, 23904605, 23923048, 23928058, 23936319, 23936531, 23939687, 23971992, 23995069, 24010014, 24039890, 24065891, 24098151, 24107630, 24113188, 24121526, 24146626, 24153179, 24153405, 24154522, 24167568, 24189060, 24198370, 24252775, 24264880, 24279716, 24282618, 24299612, 24312498, 24324415, 24350669, 24385906, 24395637, 24415537, 24465689, 24470217, 24478653, 24496632, 24502977, 24522534, 24550502, 24551233, 24574009, 24582747, 24598166, 24605830, 24623156, 24633745, 24690921, 24706892, 24738983, 24747556, 24752702, 24763339, 24803653, 24805235, 24816991, 24821700, 24828474, 24833723, 24850887, 24859200, 24860455, 24882706, 24935095, 24939901, 24970193, 25005474, 25010278, 25037019, 25079373, 25116612, 25148042, 25157415, 25183872, 25209059, 25209280, 25332165, 25340742, 25344076, 25354166, 25403254, 25412508, 25419707, 25434725, 25447275, 25451040, 25468941, 25470486, 25472772, 25477193, 25510912, 25531322, 25533959, 25535984, 25568099, 25602013, 25663431, 25673330, 25673829, 25688551, 25717108, 25721514, 25732325, 25737013, 25789545, 25817014, 25825519, 25851096, 25892505, 25926360, 25978358, 25995356, 26010523, 26010698, 26053860, 26054850, 26084307, 26126852, 26168006, 26190981, 26195823, 26216189, 26234537, 26258682, 26261182, 26267379, 26276099, 26324914, 26330529, 26368311, 26377467, 26379688, 26382858, 26389810, 26429910, 26446217, 26446229, 26460543, 26469858, 26480813, 26483381, 26527741, 26637356, 26738589, 26877086, 26893348, 26893367, 26905010, 26950006, 26973027, 26984393, 26998601, 26999214, 27019426, 27040987, 27147748, 27187176, 27249819, 27292133, 27302750, 27421068, 27445692, 27491085, 27494275, 27552928, 27581458, 27635322, 27717807, 27732089, 27865840, 27891076, 28204197, 28238547, 28263708, 28314820, 28356420, 28413824, 28463109, 28472655, 28475871, 28552557, 28607434, 28625517, 28700081, 28815589, 28842919, 28867147, 28898677, 28918898, 28951448, 29038245, 29063836, 29136507, 29225022, 29225023, 29316439, 29346754, 29352046, 29379870, 29398217, 29398364, 29427506, 29447906, 29499134, 29606597, 29664120, 29675855, 29690872, 29731254, 29768214, 29909982, 29972792, 30010812, 30070695, 30074479, 30104684, 30122531, 30146299, 30146479, 30254284, 30301757, 30304401, 30311650, 30314515, 30332655, 30344115, 30346271, 30422333, 30499109, 30523785, 30541071, 30612908, 30650359, 30655357, 30673598, 30726744, 30783609, 30789343, 30880016, 30901026, 30902550, 30917309, 30917312, 30941264, 31006538, 31047794, 31055007, 31069223, 31083714, 31103358, 31141687, 31242406, 31297933, 31329247, 31355748, 31390572, 31543455, 31596498, 31597095, 31676368, 31685650, 31746739, 31757674, 31794717, 31803622, 31944180, 31950494, 31964717, 32488015, 32496193, 9694857, 9821587"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S2.xlsx",
+        "bytes": 12983,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 83,
+            "preview": [
+              [
+                "Supplementary Table 2:  Adult SVM classifier metrics"
+              ],
+              [
+                ""
+              ],
+              [
+                "",
+                "Accuracy",
+                "CallRate",
+                "",
+                ""
+              ],
+              [
+                "Global",
+                "86.16",
+                "97.3",
+                "",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S3.xlsx",
+        "bytes": 11986,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 64,
+            "preview": [
+              [
+                "Supplementary Table 3:  GO results for optic lobe branches ",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "No. IG genes",
+                "GO Immunoglobulin-like domain superfamily [IPR036179]\t p-val",
+                "IG genes",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Branch 1",
+                "21",
+                "1.201966e-7",
+                "fred', 'dpr8', 'CG45263', 'side-VIII', 'kek3', 'CG34353', 'kirre', 'robo3', 'dpr13', 'beat-IIIa', 'kek5', 'dpr12', 'side-IV', 'kek6', 'dpr11', 'side-III', 'trol', 'dpr9', 'plum', 'beat-IIb', 'CG17716'",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S4.xlsx",
+        "bytes": 9558,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 19,
+            "preview": [
+              [
+                "Supplementary Table 4:  Architecture and hyperparameters of DeepFlyBrain. "
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "input = Input (shape=(500,4))",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S5.xlsx",
+        "bytes": 17976,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 84,
+            "preview": [
+              [
+                "Supplementary Table 5:  Topic annotations and performance metrics of DeepFlyBrain. ",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Topics",
+                "Annotation",
+                "ROC_train",
+                "ROC_valid",
+                "ROC_test",
+                "ROC_shuffle",
+                "PR_train",
+                "PR_valid",
+                "PR_test",
+                "PR_shuffle"
+              ],
+              [
+                "5",
+                "pan-neuron",
+                "0.97996191499999996",
+                "0.94745477",
+                "0.93494529100000001",
+                "0.49993707999999998",
+                "0.75224883200000003",
+                "0.53790391000000004",
+                "0.53742905100000005",
+                "4.1959136000000001E-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S6.xlsx",
+        "bytes": 10102,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 84,
+            "preview": [
+              [
+                "Supplementary Table 6:  Selected patterns and thresholds to find motif instances. ",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Group",
+                "Assigned Motif",
+                "Direction",
+                "Metacluster No.",
+                "Pattern No.",
+                "tf.nn.conv1d threshold",
+                "sum score threshold"
+              ],
+              [
+                "KCs",
+                "ey/toy",
+                "positive",
+                "1",
+                "0",
+                "3",
+                "0.02"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S7.xlsx",
+        "bytes": 11359,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 11,
+            "preview": [
+              [
+                "Supplementary Table 7:  Summary of validation experiments"
+              ],
+              [],
+              [
+                "Deep learning",
+                "",
+                "",
+                "All cistromes",
+                "",
+                "",
+                "KC, T, Glia cistromes",
+                "",
+                "",
+                "KC, T, Glia eGRNs",
+                "",
+                ""
+              ],
+              [
+                "TF",
+                "NO. \nValidated regions",
+                "NO. \nPred sites",
+                "Overlap with val. regions",
+                "Fraction\n of Pred. (%)",
+                "NO. \nPred sites",
+                "Overlap with val. regions",
+                "Fraction\n of Pred. (%)",
+                "NO. \nPred sites",
+                "Overlap with val. regions",
+                "Fraction\n of Pred. (%)",
+                "NO. \nPred sites",
+                "Overlap with val. regions",
+                "Fraction\n of Pred. (%)"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S8.xlsx",
+        "bytes": 47309,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 69,
+            "preview": [
+              [
+                "Supplementary Table 8:  Cloned enhancers and transgenic lines made for in vivo reporter assays.",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Region",
+                "",
+                "",
+                "In vivo assay score (Adult)",
+                "",
+                "",
+                "",
+                "In vivo assay score (L3)",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "KC DL TFs",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "T DL TFs",
+                "",
+                "",
+                "",
+                "G DL TFs",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Enh ID",
+                "chrom",
+                "start",
+                "end",
+                "Size",
+                "Adult-P72 cell type max peak",
+                "Adult-P72 peak height (RPGC)",
+                "Adult-P72 KC height",
+                "Adult-P72 T height",
+                "Adult-P72 Glia height",
+                "L3-P12 celll type max peak",
+                "L3-P12 peak height (RPGC)",
+                "L3-P12 KC height",
+                "L3-P12 T height",
+                "L3-P12 Glia height",
+                "group",
+                "KC",
+                "OL",
+                "G",
+                "CB",
+                "KC",
+                "OL",
+                "G",
+                "CB",
+                "Gene",
+                "Correlation with gene expression",
+                "KC Target Genes",
+                "KC TFs",
+                "T Target Genes",
+                "T TFs",
+                "Ey",
+                "Mef2",
+                "Onecut",
+                "Sr",
+                "Mamo",
+                "Combined",
+                "Acj6",
+                "Fkh",
+                "TfAP-2",
+                "Combined",
+                "repo",
+                "Flylight",
+                "Insert sequence",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "file": "Table_S9.xlsx",
+        "bytes": 270769,
+        "sheets": [
+          {
+            "name": "Sheet1",
+            "n_rows_xml": 268,
+            "preview": [
+              [
+                "Supplementary Table 9:  Overview of eGRNs"
+              ],
+              [
+                ""
+              ],
+              [
+                "Celltype",
+                "TF",
+                "Autoregulatory (1=True)",
+                "No. regions",
+                "No. genes",
+                "Regions",
+                "Genes"
+              ],
+              [
+                "T2a",
+                "FoxK",
+                "0",
+                "40",
+                "39",
+                "chr3R:17223466-17224174, chr3R:22503848-22505164, chr3L:3966280-3967345, chr2L:13310883-13311840, chr3R:17909795-17910507, chr2R:22988955-22990259, chr3R:27763420-27764356, chr3L:7295908-7296715, chr2L:8502299-8503674, chr2L:9828770-9829695, chr2R:14995127-14996692, chr2L:1969678-1971143, chr3R:20038442-20039593, chr2R:20735744-20736987, chrX:14609435-14610435, chr3R:17276081-17277531, chr2R:12457089-12458003, chr3R:22972508-22973558, chr2L:17731841-17733448, chr2L:12192408-12193177, chr3L:5070017-5071142, chr3R:28546137-28546789, chr3L:4926087-4927314, chr2L:15012242-15013214, chr2R:5729853-5732297, chr2L:3201658-3202770, chr3R:10967278-10968056, chr2R:9384391-9387186, chr3L:7192366-7193039, chr2L:15014711-15016126, chr2L:9849170-9851171, chr3R:31897351-31899639, chr2L:1136502-1137725, chr2L:8715344-8716087, chr3L:946640-947802, chr3L:4964933-4966133, chr2R:22956108-22957758, chr3R:8498566-8499927, chrX:20533796-20534426, chr3R:17224175-17225059",
+                "dpr1, Con, CG9395, CG9896, CG13954, CG45263, bru1, heph, GABA-B-R1, CG34353, CadN, PrBP, unc-13-4A, cpo, NetA, ap, Dscam2, CG43778, erm, CG44257, Dyb, Sema1a, CG17193, side-VI, nAChRalpha6, Octbeta1R, CG31262, ckn, CG34393, klg, RunxB, CG12605, trio, beat-IIb, lark, beat-IIa, Rim, fkh, CG14340"
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "janssens2022_table_s8_dm6_check": {
+      "checked": 64,
+      "dm6_coord_match": 60,
+      "folds": {
+        "fold_chr3R": 22,
+        "fold_chr2R_chr3L": 17,
+        "fold_chrX": 5,
+        "fold_chr2L_chr4": 20
+      }
+    },
+    "janssens2022_moesm4": [
+      {
+        "name": "Sup_Data_2_VSN_NextFlow_config.txt",
+        "bytes": 5562
+      },
+      {
+        "name": "Sup_Data_3_DeepFlyBrain_training.html",
+        "bytes": 329363
+      },
+      {
+        "name": "Sup_Data_4_DeepFlyBrain_performance.html",
+        "bytes": 335901
+      },
+      {
+        "name": "Sup_Data_5_DeepFlyBrain_scoring_and_deepexplainer.html",
+        "bytes": 370656
+      }
+    ],
+    "jacobs2018_pdf": {
+      "n_pages": 11,
+      "caqtl_or_table_pages": 5,
+      "preview": [
+        {
+          "page": 1,
+          "head": "Supplementary note 1: Sorted subpopulations from the eye-antennal disc \nTo further investigate the decoupling of accessibility and activity of the Grh-enhancers, we \nperformed ATAC-seq on FACS isolated progenitor cells that were marked by GFP expression \ndriven by enhancers of the optix gene1. These cells constituted about half of the cells in eye-\nantennal discs at the time of harvesting (Fig. 4d"
+        },
+        {
+          "page": 2,
+          "head": "Supplementary note 2: Accessible chromatin landscape of larval brains \nIntriguingly, except for the Grh target regions, the original accessible chromatin landscape of \nlarval brains remains intact upon ectopic grh expression (r = 0.96). The exact same motifs are \nenriched in the entire accessible chromatin landscapes of control and grh expressing larval \nbrains, with very similar normalized enrich"
+        },
+        {
+          "page": 3,
+          "head": "Supplementary note 3: Acute DNA damage-response enhancers in epithelial tissues \nWe showed in this work that lineage factors, like Grh, are responsible for setting up a large \npart of the accessible chromatin landscape of a tissue. Lineage factor target regions were \nmainly accessible \u201cprimed\u201d throughout the entire tissue, made available for other factors to \nbind to generate tissue specific enhan"
+        },
+        {
+          "page": 4,
+          "head": "Supplementary Note Figure 3: Open chromatin changes in response to acute damage, caused \nby ionizing radiation (a) Motif for the AP-1 transcription factor with two induced AP-1 target intronic \nenhancers of puckered, a damage response gene that gets induced 2-fold. (b) Motif for the transcription \nfactor p53 with an induced p53 target enhancer upstream of eiger, a gene upregulated 6.68-fold upon \n"
+        },
+        {
+          "page": 5,
+          "head": " Supplementary Tables \n \nSupplementary table 1: Origin of the 18832 motifs  \n \n \n \n \n \n \n \nSource Reference Organism(s) Type of motif #\u00a0motifs\u00a0in\u00a0v1.4\n62\nC2H2-ZFs (Greenblatt\tet\tal.,\t2015) Human B1H 64\n6523\n(CIS-BP\u00a0v1.02)\n(Elemento\tand\tTavazoie,\t2007)\n(Elemento\tand\tTavazoie,\t2005)\nFactorBook (Wang\tet\tal.,\t2012) Human ENCODE ChIP-seq 82\n(Enuameh\tet\tal.,\t2013) 688\n(Zhu\tet\tal.,\t2011) (includes\u00a0Wolfe)"
+        },
+        {
+          "page": 7,
+          "head": "Supplementary table 3: Tested Grh bound enhancers \n \n \n \n \n \n \n \n \n \nBloominton\tnumber Active\tin\tEA position_dm3 closest\tgene\n38727 yes chr2L:17266203-17270147 beat-IIIc\n38758 yes chr2R:20898026-20898872 Zip\n40432 yes chr2R:7074512-7077884 shn\n40436 yes chr2R:7081197-7084847 shn\n45151 yes chr2L:8277657-8281321 Btk29A\n45275 no chr2R:13692354-13695691 grh\n45531 yes chr2R:6021498-6023006 gem\n45723 ye"
+        }
+      ]
+    },
+    "jacobs2018_xlsx": []
+  },
+  "3_huynh2023": {
+    "github_tables": {
+      "supplementary_data_1.txt": {
+        "n_rows": 40513,
+        "columns": [
+          "chr",
+          "peak_pos",
+          "marker_pos",
+          "percent_variance_explained",
+          "marker_type",
+          "significant_category",
+          "ref_count",
+          "alt_count",
+          "minor_allele_frequency",
+          "-Log10(FDR-adjusted-pvalue)"
+        ],
+        "preview": [
+          [
+            "chr2L",
+            "10002663",
+            "10002429",
+            "45",
+            "SNP",
+            "Interaction",
+            "5",
+            "3",
+            "37.5",
+            "2.32807"
+          ],
+          [
+            "chr2L",
+            "10002663",
+            "10002466",
+            "45",
+            "SNP",
+            "Interaction",
+            "5",
+            "3",
+            "37.5",
+            "2.32807"
+          ],
+          [
+            "chr2L",
+            "10002663",
+            "10002651",
+            "45",
+            "SNP",
+            "Interaction",
+            "5",
+            "3",
+            "37.5",
+            "2.32807"
+          ]
+        ],
+        "marker_types": {
+          "SNP": 39070,
+          "SV": 1443
+        },
+        "significant_categories": {
+          "Interaction": 33751,
+          "Genotype": 6762
+        },
+        "folds_dm6": {
+          "fold_chr2L_chr4": 8853,
+          "fold_chr2R_chr3L": 18345,
+          "fold_chr3R": 8963,
+          "fold_chrX": 4352
+        },
+        "markers_in_dm6_bounds": 40513,
+        "unique_peaks": 5754
+      },
+      "supplementary_data_2.txt": {
+        "n_rows": 414,
+        "columns": [
+          "chr",
+          "peak_pos",
+          "marker_type",
+          "significant_category",
+          "marker_pos",
+          "percent_variance_explained",
+          "marker_ref_base",
+          "marker_alt_base",
+          "marker_annotation",
+          "marker_impact",
+          "gene",
+          ""
+        ],
+        "preview": [
+          [
+            "2L",
+            "480732",
+            "SNP",
+            "Interaction",
+            "480887",
+            "100",
+            "G",
+            "A",
+            "upstream_gene_variant",
+            "MODIFIER",
+            "cbt"
+          ],
+          [
+            "2L",
+            "723388",
+            "SNP",
+            "Interaction",
+            "723254",
+            "100",
+            "A",
+            "G",
+            "intragenic_variant",
+            "MODIFIER",
+            "FBtr0304344"
+          ],
+          [
+            "2L",
+            "735373",
+            "SNP",
+            "Interaction",
+            "735610",
+            "100",
+            "A",
+            "G",
+            "downstream_gene_variant",
+            "MODIFIER",
+            "Eaat2"
+          ]
+        ],
+        "ref_check": {
+          "n_sampled": 414,
+          "dm6_tested": 414,
+          "dm6_ref_exact": 414,
+          "dm6_ref_rate": 1.0,
+          "dm3_lifted": 376,
+          "dm3_ref_exact": 159,
+          "dm3_ref_rate": 0.4229,
+          "folds_dm6": {
+            "fold_chr2L_chr4": 66,
+            "fold_chr2R_chr3L": 187,
+            "fold_chr3R": 98,
+            "fold_chrX": 63
+          },
+          "folds_dm3": {
+            "fold_chr2L_chr4": 66,
+            "fold_chr2R_chr3L": 162,
+            "fold_chr3R": 85,
+            "fold_chrX": 63
+          }
+        }
+      },
+      "SV_corrected_coverage_result.txt": {
+        "n_rows": 31768,
+        "columns": [
+          "Chr",
+          "Peak_pos",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Genotype",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Tissue",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Interaction",
+          "Feature_type",
+          "Gene"
+        ],
+        "preview": [
+          [
+            "chr2L",
+            "84740",
+            "0.753962",
+            "17.4456",
+            "0.225586",
+            "intron",
+            "net"
+          ],
+          [
+            "chr2L",
+            "87592",
+            "0.601071",
+            "5.74093",
+            "2.79646",
+            "promoter-TSS",
+            "net"
+          ],
+          [
+            "chr2L",
+            "88762",
+            "0.276545",
+            "17.4516",
+            "2.01456",
+            "Intergenic",
+            "net"
+          ]
+        ]
+      },
+      "SV_uncorrected_coverage_result.txt": {
+        "n_rows": 36058,
+        "columns": [
+          "Chr",
+          "Peak_pos",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Genotype",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Tissue",
+          "-log10(FDR-adjusted-pvalue)_Coverage_Interaction",
+          "Feature_type",
+          "Gene"
+        ],
+        "preview": [
+          [
+            "chr2L",
+            "84740",
+            "0.818888",
+            "17.4367",
+            "0.225479",
+            "chr2L",
+            "84739",
+            "intron",
+            "net"
+          ],
+          [
+            "chr2L",
+            "87592",
+            "0.644111",
+            "5.76958",
+            "2.8501",
+            "chr2L",
+            "87591",
+            "promoter-TSS",
+            "net"
+          ],
+          [
+            "chr2L",
+            "88762",
+            "0.292596",
+            "17.4421",
+            "2.04717",
+            "chr2L",
+            "88761",
+            "Intergenic",
+            "net"
+          ]
+        ]
+      }
+    },
+    "plos_xlsx_files": [
+      {
+        "file": "s001.dat",
+        "bytes": 13768,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s002.dat",
+        "bytes": 13066,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s003.dat",
+        "bytes": 14004,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s004.dat",
+        "bytes": 29732,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s005.dat",
+        "bytes": 311919,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s006.dat",
+        "bytes": 194183,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s007.dat",
+        "bytes": 206270,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s008.dat",
+        "bytes": 206444,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s009.dat",
+        "bytes": 210645,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s010.dat",
+        "bytes": 558705,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s011.dat",
+        "bytes": 203008,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s012.dat",
+        "bytes": 336428,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s013.dat",
+        "bytes": 1488610,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s014.dat",
+        "bytes": 405985,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s015.dat",
+        "bytes": 123396,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s016.dat",
+        "bytes": 323848,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s017.dat",
+        "bytes": 205649,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s018.dat",
+        "bytes": 101145,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      },
+      {
+        "file": "s019.dat",
+        "bytes": 82052,
+        "sheets": [],
+        "non_xlsx_zip_entries": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "docProps/app.xml",
+          "docProps/core.xml",
+          "word/_rels/document.xml.rels",
+          "word/document.xml",
+          "word/fontTable.xml",
+          "word/media/image1.png",
+          "word/media/image2.png",
+          "word/settings.xml",
+          "word/styles.xml",
+          "word/theme/theme1.xml",
+          "word/webSettings.xml"
+        ]
+      }
+    ],
+    "plos_ref_alt_sample_check": null
+  },
+  "4_deepstarr2022": {
+    "Twist_mutagenesis_Drosophila_final_table.txt": {
+      "n_rows": 23571,
+      "columns": [
+        "Oligo_ID",
+        "Sequence_ID",
+        "Strand",
+        "Experiment",
+        "Sequence",
+        "Sequence_with_linker",
+        "Enhancer_type",
+        "Motif_mutated",
+        "Mutant_version",
+        "CopyPaste_wt_enhancer",
+        "CopyPaste_flank_size",
+        "CopyPaste_imp_cutoff",
+        "CopyPaste_type",
+        "input_dev_rep1_UMI",
+        "input_dev_rep2_UMI",
+        "input_dev_rep3_UMI",
+        "input_hk_rep1_UMI",
+        "input_hk_rep2_UMI",
+        "input_hk_rep3_UMI",
+        "STARRseq_dev_rep1_UMI",
+        "STARRseq_dev_rep2_UMI",
+        "STARRseq_dev_rep3_UMI",
+        "STARRseq_hk_rep1_UMI",
+        "STARRseq_hk_rep2_UMI",
+        "STARRseq_hk_rep3_UMI",
+        "dev_baseMean",
+        "dev_log2FoldChange",
+        "dev_pvalue",
+        "dev_padj",
+        "hk_baseMean",
+        "hk_log2FoldChange",
+        "hk_pvalue",
+        "hk_padj"
+      ],
+      "experiments": {
+        "wt": 10859,
+        "Mutate_enhancers_all_instances": 7177,
+        "Mutate_enhancers_individual_instances": 4283,
+        "Importance_of_flanks": 760,
+        "Med14_enhancers_shuffle_bins": 243,
+        "Synthetic_enhancers": 249
+      },
+      "enhancer_types": {
+        "hk": 8527,
+        "Controls": 1023,
+        "shared": 2222,
+        "Inducible": 1309,
+        "dev": 10241,
+        "Synth_enh_dev": 199,
+        "Synth_enh_hk": 50
+      },
+      "seq_lengths": {
+        "249": 23571
+      },
+      "wt_checked": 100,
+      "wt_dm6_coord_exact_match": 100,
+      "wt_dm6_anywhere_match": 100,
+      "wt_sample_folds": {
+        "fold_chr2L_chr4": 100
+      }
+    },
+    "Drosophila_mutation_all_instances_results.txt": {
+      "n_rows": 4960,
+      "unique_enhancers": 1897,
+      "columns": [
+        "Oligo_ID",
+        "Sequence_ID",
+        "Strand",
+        "Experiment",
+        "Sequence",
+        "Motif_mutated",
+        "Mutant_version",
+        "enhancer_group",
+        "dev_mut",
+        "dev_wt",
+        "dev_log2FC_wt_mut",
+        "hk_mut",
+        "hk_wt",
+        "hk_log2FC_wt_mut"
+      ],
+      "motifs": {
+        "CREB": 248,
+        "ETS": 564,
+        "GATA": 705,
+        "SREBP": 271,
+        "AP-1": 376,
+        "Dref": 696,
+        "Trl": 464,
+        "ctrl_GGGCT": 46,
+        "ctrl_CCTTA": 43,
+        "Ohler7": 236,
+        "STAT": 226,
+        "Ohler6": 147,
+        "ctrl_TAGG": 48,
+        "Ohler1": 239,
+        "GATA (no Dref)": 406,
+        "twist": 245
+      },
+      "mutant_versions": {
+        "s1": 4469,
+        "s2": 245,
+        "s3": 246
+      },
+      "folds": {
+        "fold_chr2L_chr4": 951,
+        "other": 215,
+        "fold_chr2R_chr3L": 1863,
+        "fold_chr3R": 988,
+        "fold_chrX": 943
+      }
+    },
+    "GATAA_replace_flanks_main_log2FC_table.txt": {
+      "n_rows": 376,
+      "columns": [
+        "\"Sequence_ID\"",
+        "\"dev_mut\"",
+        "\"dev_wt\"",
+        "\"dev_log2FC_wt_mut\"",
+        "\"Strongest_log2FC_instance\"",
+        "\"Experiment_detail\"",
+        "\"Experiment_detail_flank_length\"",
+        "\"Var\""
+      ]
+    },
+    "GATAA_swap_and_mutation_main_table.txt": {
+      "n_rows": 561,
+      "columns": [
+        "\"Sequence_ID\"",
+        "\"Strongest_log2FC_instance\"",
+        "\"Experiment_detail\"",
+        "\"Experiment_detail_flank_length\"",
+        "\"variable\"",
+        "\"value\"",
+        "\"Experiment_detail2\"",
+        "\"Var\""
+      ]
+    },
+    "Table_synthetic_enhancers.txt": {
+      "n_rows": 249,
+      "columns": [
+        "Oligo_ID",
+        "Sequence",
+        "dev_log2FoldChange",
+        "Predictions_dev"
+      ]
+    },
+    "Sequences_activity_Test.txt": {
+      "n_rows": 41186,
+      "columns": [
+        "Dev_log2_enrichment",
+        "Hk_log2_enrichment",
+        "Dev_log2_enrichment_scaled",
+        "Hk_log2_enrichment_scaled",
+        "Dev_log2_enrichment_quantile_normalized",
+        "Hk_log2_enrichment_quantile_normalized"
+      ]
+    }
+  },
+  "5_fuqua2020_e3n": {
+    "gh": {
+      "Data_S1.csv": {
+        "n_rows": 225,
+        "columns": [
+          "TF",
+          "information_content"
+        ],
+        "preview": [
+          [
+            "Abd-B",
+            "9.599941646788132"
+          ],
+          [
+            "Aef1",
+            "14.164075720025526"
+          ],
+          [
+            "Antp",
+            "12.005446081894894"
+          ]
+        ]
+      },
+      "Data_S2.csv": {
+        "n_rows": 239,
+        "columns": [
+          "Tissue",
+          "All_TF_count",
+          "Low_info_TF_count"
+        ],
+        "preview": [
+          [
+            "tormogen cell",
+            "13",
+            "10"
+          ],
+          [
+            "maxillary palpus",
+            "11",
+            "9"
+          ],
+          [
+            "spermatocyte 7a",
+            "10",
+            "8"
+          ]
+        ]
+      }
+    },
+    "pmc": {
+      "NIHMS1699188-supplement-Table_S1.numbers": {
+        "bytes": 1817,
+        "is_html_challenge": true
+      },
+      "NIHMS1699188-supplement-Table_S2.numbers": {
+        "bytes": 1817,
+        "is_html_challenge": true
+      },
+      "NIHMS1699188-supplement-Table_S3.numbers": {
+        "bytes": 1817,
+        "is_html_challenge": true
+      }
+    }
+  }
+}
