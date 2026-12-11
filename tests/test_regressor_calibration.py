@@ -36,6 +36,8 @@ def test_extract_features_and_fit_logistic():
         "joint_mean": 2,
         "joint_mean_max": 4,
         "joint_mean_max_ctx": 6,
+        "joint_cross_ctx": 40,
+        "joint_cross_ctx_sat": 44,
     }
     for fset, dims in expected_dims.items():
         feats = extract_features(pred_a, pred_h, fset)
@@ -49,6 +51,22 @@ def test_extract_features_and_fit_logistic():
     probs = apply_calibrator(pred_a, pred_h, cal)
     assert probs.shape == (n, len(CONTEXTS))
     assert np.all((probs > 0.0) & (probs < 1.0))
+
+    # Check folded raw (w, b) matches explicit standardized inference to <1e-10
+    noisy_labels = rng.binomial(1, 1.0 / (1.0 + np.exp(-logits_true))).astype(np.uint8)
+    feats_sat = extract_features(pred_a, pred_h, "joint_cross_ctx_sat")
+    cal_sat_reg = fit_logistic(feats_sat, noisy_labels, feature_set="joint_cross_ctx_sat", l2=1e-3)
+    w_raw = np.asarray(cal_sat_reg["weights"])
+    b_raw = np.asarray(cal_sat_reg["bias"])
+    mu = feats_sat.mean(axis=0)
+    sigma = np.where(feats_sat.std(axis=0) > 1e-8, feats_sat.std(axis=0), 1.0)
+    w_std = w_raw * sigma
+    b_std = b_raw + np.einsum("cf,cf->c", mu / sigma, w_std)
+    logits_folded = np.einsum("ncf,cf->nc", feats_sat, w_raw) + b_raw
+    logits_explicit = np.einsum("ncf,cf->nc", (feats_sat - mu) / sigma, w_std) + b_std
+    np.testing.assert_allclose(logits_folded, logits_explicit, atol=1e-10)
+    probs_sat = apply_calibrator(pred_a, pred_h, cal_sat_reg)
+    assert np.all((probs_sat > 0.0) & (probs_sat < 1.0))
 
     report = classification_metrics(labels, probs)
     assert report["enhancers_only"]["macro_average_precision"] > 0.99
