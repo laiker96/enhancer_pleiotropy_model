@@ -1,0 +1,181 @@
+{
+  "pass1_counts": {
+    "pool_honest_closed": 10810,
+    "responders_net_delta_breadth_ge_030": 1412,
+    "merged_loci": 837,
+    "shortlist_evaluated": 250
+  },
+  "pass2_cascade": {
+    "shortlist": 250,
+    "honest_wt_core": 241,
+    "strong_ga_activation": 112,
+    "strict_delta_passing": 85
+  },
+  "passing_breakdown": {
+    "n_passing": 85,
+    "matched_tss_ge1": 23,
+    "tss_in_05_5kb": 48,
+    "tss_in_05_10kb": 58,
+    "tss_in_05_10kb_matched_tss": 16,
+    "median_wt_breadth": 0.2078087329864502,
+    "median_ga_breadth": 1.5141842365264893,
+    "median_uas_breadth": 0.22325366735458374,
+    "median_delta_atac_center_ga": 4.377230644226074
+  },
+  "ortholog_summary": {
+    "simulans": {
+      "candidate": {
+        "total": 85,
+        "aligned": 68,
+        "gaga_any": 0,
+        "gagag_5bp": 14,
+        "pct_gaga": 0.0,
+        "pct_gagag5": 20.59,
+        "aligned_atac": 64,
+        "open_p95": 0,
+        "open_p90": 0,
+        "gaga_and_open_p95": 0,
+        "pct_open_p95": 0.0
+      },
+      "non_responder_ctrl": {
+        "total": 100,
+        "aligned": 79,
+        "gaga_any": 4,
+        "gagag_5bp": 19,
+        "pct_gaga": 5.06,
+        "pct_gagag5": 24.05,
+        "aligned_atac": 72,
+        "open_p95": 0,
+        "open_p90": 0,
+        "gaga_and_open_p95": 0,
+        "pct_open_p95": 0.0
+      },
+      "fisher_tests": {
+        "gaga_vs_ctrl": {
+          "odds_ratio": 0.0,
+          "p_value": 0.12408383917257662
+        },
+        "gagag5_vs_ctrl": {
+          "odds_ratio": 0.819,
+          "p_value": 0.69364096937743
+        },
+        "open_p95_vs_ctrl": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    },
+    "persimilis": {
+      "candidate": {
+        "total": 85,
+        "aligned": 29,
+        "gaga_any": 9,
+        "gagag_5bp": 21,
+        "pct_gaga": 31.03,
+        "pct_gagag5": 72.41,
+        "aligned_atac": 29,
+        "open_p95": 1,
+        "open_p90": 1,
+        "gaga_and_open_p95": 1,
+        "pct_open_p95": 3.45
+      },
+      "non_responder_ctrl": {
+        "total": 100,
+        "aligned": 45,
+        "gaga_any": 15,
+        "gagag_5bp": 36,
+        "pct_gaga": 33.33,
+        "pct_gagag5": 80.0,
+        "aligned_atac": 45,
+        "open_p95": 0,
+        "open_p90": 0,
+        "gaga_and_open_p95": 0,
+        "pct_open_p95": 0.0
+      },
+      "fisher_tests": {
+        "gaga_vs_ctrl": {
+          "odds_ratio": 0.9,
+          "p_value": 1.0
+        },
+        "gagag5_vs_ctrl": {
+          "odds_ratio": 0.656,
+          "p_value": 0.5729012099678097
+        },
+        "open_p95_vs_ctrl": {
+          "odds_ratio": "inf",
+          "p_value": 0.39189189189189183
+        }
+      }
+    },
+    "virilis": {
+      "candidate": {
+        "total": 85,
+        "aligned": 27,
+        "gaga_any": 5,
+        "gagag_5bp": 16,
+        "pct_gaga": 18.52,
+        "pct_gagag5": 59.26,
+        "aligned_atac": 27,
+        "open_p95": 0,
+        "open_p90": 0,
+        "gaga_and_open_p95": 0,
+        "pct_open_p95": 0.0
+      },
+      "non_responder_ctrl": {
+        "total": 100,
+        "aligned": 32,
+        "gaga_any": 2,
+        "gagag_5bp": 22,
+        "pct_gaga": 6.25,
+        "pct_gagag5": 68.75,
+        "aligned_atac": 32,
+        "open_p95": 0,
+        "open_p90": 0,
+        "gaga_and_open_p95": 0,
+        "pct_open_p95": 0.0
+      },
+      "fisher_tests": {
+        "gaga_vs_ctrl": {
+          "odds_ratio": 3.409,
+          "p_value": 0.22932902549693718
+        },
+        "gagag5_vs_ctrl": {
+          "odds_ratio": 0.661,
+          "p_value": 0.5863624179876115
+        },
+        "open_p95_vs_ctrl": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    },
+    "pseudoobscura": {
+      "candidate": {
+        "total": 85,
+        "aligned": 29,
+        "gaga_any": 10,
+        "gagag_5bp": 24,
+        "pct_gaga": 34.48,
+        "pct_gagag5": 82.76
+      },
+      "non_responder_ctrl": {
+        "total": 100,
+        "aligned": 45,
+        "gaga_any": 14,
+        "gagag_5bp": 35,
+        "pct_gaga": 31.11,
+        "pct_gagag5": 77.78
+      },
+      "fisher_tests": {
+        "gaga_vs_ctrl": {
+          "odds_ratio": 1.165,
+          "p_value": 0.8029695145052775
+        },
+        "gagag5_vs_ctrl": {
+          "odds_ratio": 1.371,
+          "p_value": 0.7692199177003316
+        }
+      }
+    }
+  }
+}
