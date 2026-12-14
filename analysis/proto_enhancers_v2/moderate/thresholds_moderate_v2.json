@@ -1,0 +1,64 @@
+{
+  "source_thresholds": "/Users/i_laiker/Downloads/model_pleiotropy/repo/analysis/proto_enhancers_v2/thresholds_v2_background.json",
+  "population": "enhancers_plus_background_1to1",
+  "min_moderate_contexts": 3,
+  "motif_window_bp": 2048,
+  "contexts": {
+    "ab": {
+      "q25_active": 0.27162331337534296,
+      "q50_active": 0.556190795072197,
+      "q75_active": 0.7690036033771093,
+      "prevalence": 0.24563621937915303,
+      "positives": 9907
+    },
+    "e13": {
+      "q25_active": 0.20819681577341329,
+      "q50_active": 0.45168768465897596,
+      "q75_active": 0.6651630752328016,
+      "prevalence": 0.18419617177427353,
+      "positives": 7429
+    },
+    "e5": {
+      "q25_active": 0.13950680932910467,
+      "q50_active": 0.3702525894442819,
+      "q75_active": 0.6347176792569537,
+      "prevalence": 0.12178915005454725,
+      "positives": 4912
+    },
+    "ead": {
+      "q25_active": 0.3046947899563863,
+      "q50_active": 0.5573224328294728,
+      "q75_active": 0.7237026381150803,
+      "prevalence": 0.30149757016760886,
+      "positives": 12160
+    },
+    "hid": {
+      "q25_active": 0.27348126723871735,
+      "q50_active": 0.5696041616186843,
+      "q75_active": 0.7580458251278359,
+      "prevalence": 0.2545621342854309,
+      "positives": 10267
+    },
+    "lb": {
+      "q25_active": 0.25241020721038043,
+      "q50_active": 0.5409790303678041,
+      "q75_active": 0.7606133398439683,
+      "prevalence": 0.3172666865020331,
+      "positives": 12796
+    },
+    "o": {
+      "q25_active": 0.1796416630534009,
+      "q50_active": 0.48911634916499347,
+      "q75_active": 0.7648837928266523,
+      "prevalence": 0.2545621342854309,
+      "positives": 10267
+    },
+    "wid": {
+      "q25_active": 0.3026103302768257,
+      "q50_active": 0.5751362971321108,
+      "q75_active": 0.7472798944399852,
+      "prevalence": 0.26162848358623425,
+      "positives": 10552
+    }
+  }
+}

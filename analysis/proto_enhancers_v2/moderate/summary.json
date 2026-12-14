@@ -1,0 +1,635 @@
+{
+  "parameters": {
+    "model": "v2_oof_4fold_joint_cross_ctx_sat",
+    "min_moderate_contexts": 3,
+    "motif_window_bp": 2048,
+    "merge_bp": 1000,
+    "signal_width_bp": 500,
+    "atac_ceiling": 2.155410051345825,
+    "h3k27ac_ceiling": 2.663985013961792,
+    "ga_threshold_bp": 8,
+    "fimo_threshold": 0.0001,
+    "both_strands_ga_scan": true,
+    "matched_null_n": 807,
+    "background_n": 2000,
+    "positives_n": 400
+  },
+  "cascade": [
+    {
+      "step": "windows scanned (dm6)",
+      "remaining": 1302279,
+      "unit": "windows"
+    },
+    {
+      "step": "moderate prediction (p < q50 all, >= q25 in >= 3 ctx)",
+      "remaining": 19788,
+      "unit": "windows"
+    },
+    {
+      "step": "not blacklisted",
+      "remaining": 19788,
+      "unit": "windows"
+    },
+    {
+      "step": "outside every master DHS (2a)",
+      "remaining": 1866,
+      "unit": "windows"
+    },
+    {
+      "step": "merged within 1 kb (non-DHS moderate regions)",
+      "remaining": 1323,
+      "unit": "regions"
+    },
+    {
+      "step": "valid 2048 bp dm6 sequence (no N)",
+      "remaining": 1323,
+      "removed": 0,
+      "unit": "regions"
+    },
+    {
+      "step": "ATAC max < 2.16 in all 8 contexts (2b)",
+      "remaining": 396,
+      "removed": 927,
+      "unit": "regions"
+    },
+    {
+      "step": "H3K27ac max < 2.66 in all 8 contexts (2c)",
+      "remaining": 254,
+      "removed": 142,
+      "unit": "regions"
+    },
+    {
+      "step": "no Trl (GAF) FIMO motif in 2048 bp (p < 1e-4)",
+      "remaining": 168,
+      "removed": 86,
+      "unit": "regions"
+    },
+    {
+      "step": "no (GA)n / (TC)n run >= 8 bp in 2048 bp",
+      "remaining": 168,
+      "removed": 0,
+      "unit": "regions"
+    },
+    {
+      "step": "no Grh FIMO motif in 2048 bp (p < 1e-4)",
+      "remaining": 99,
+      "removed": 69,
+      "unit": "regions"
+    },
+    {
+      "step": "no Clamp FIMO motif in 2048 bp (p < 1e-4)",
+      "remaining": 77,
+      "removed": 22,
+      "unit": "regions"
+    },
+    {
+      "step": "no Zelda (vfl) FIMO motif in 2048 bp (p < 1e-4)",
+      "remaining": 71,
+      "removed": 6,
+      "unit": "regions"
+    },
+    {
+      "step": "no 5-bp GAGAG/CTCTC in 2048 bp (both strands)",
+      "remaining": 11,
+      "removed": 60,
+      "unit": "regions"
+    }
+  ],
+  "cascade_1kb_comparison": [
+    {
+      "step": "windows scanned (dm6)",
+      "remaining": 1302279,
+      "unit": "windows"
+    },
+    {
+      "step": "moderate prediction (p < q50 all, >= q25 in >= 3 ctx)",
+      "remaining": 19788,
+      "unit": "windows"
+    },
+    {
+      "step": "not blacklisted",
+      "remaining": 19788,
+      "unit": "windows"
+    },
+    {
+      "step": "outside every master DHS (2a)",
+      "remaining": 1866,
+      "unit": "windows"
+    },
+    {
+      "step": "merged within 1 kb (non-DHS moderate regions)",
+      "remaining": 1323,
+      "unit": "regions"
+    },
+    {
+      "step": "valid 1000 bp dm6 sequence (no N)",
+      "remaining": 1323,
+      "removed": 0,
+      "unit": "regions"
+    },
+    {
+      "step": "ATAC max < 2.16 in all 8 contexts (2b)",
+      "remaining": 396,
+      "removed": 927,
+      "unit": "regions"
+    },
+    {
+      "step": "H3K27ac max < 2.66 in all 8 contexts (2c)",
+      "remaining": 254,
+      "removed": 142,
+      "unit": "regions"
+    },
+    {
+      "step": "no Trl (GAF) FIMO motif in 1000 bp (p < 1e-4)",
+      "remaining": 203,
+      "removed": 51,
+      "unit": "regions"
+    },
+    {
+      "step": "no (GA)n / (TC)n run >= 8 bp in 1000 bp",
+      "remaining": 203,
+      "removed": 0,
+      "unit": "regions"
+    },
+    {
+      "step": "no Grh FIMO motif in 1000 bp (p < 1e-4)",
+      "remaining": 148,
+      "removed": 55,
+      "unit": "regions"
+    },
+    {
+      "step": "no Clamp FIMO motif in 1000 bp (p < 1e-4)",
+      "remaining": 128,
+      "removed": 20,
+      "unit": "regions"
+    },
+    {
+      "step": "no Zelda (vfl) FIMO motif in 1000 bp (p < 1e-4)",
+      "remaining": 124,
+      "removed": 4,
+      "unit": "regions"
+    },
+    {
+      "step": "no 5-bp GAGAG/CTCTC in 1000 bp (both strands)",
+      "remaining": 44,
+      "removed": 80,
+      "unit": "regions"
+    }
+  ],
+  "cross_species_summary": {
+    "n_candidates": 11,
+    "aligned_in_any_of_4": 11,
+    "aligned_in_any_of_3_atac": 11,
+    "any_ortholog_has_gaga_all4": 4,
+    "any_ortholog_has_gagag_5bp_all4": 6,
+    "any_ortholog_has_ga_run_all4": 2,
+    "any_ortholog_has_Trl_all4": 4,
+    "any_ortholog_open_p95_atac3": 0,
+    "any_ortholog_open_p90_atac3": 0,
+    "any_ortholog_gaga_and_open_p95_atac3": 0,
+    "dm6_annotations_unfiltered": {
+      "nearest_tss_open_any": 7,
+      "matched_tss_ge1": 6,
+      "tss_in_05_5kb": 6,
+      "tss_in_05_10kb": 9,
+      "tss_in_1_2kb": 1,
+      "repeat_frac_1kb_lt_020": 11,
+      "trained_negative_overlap": 9,
+      "has_Clamp_motif": 0,
+      "has_vfl_motif": 0,
+      "has_gagag_5bp": 0
+    }
+  },
+  "species": {
+    "simulans": {
+      "divergence_my": 5,
+      "has_atac": true,
+      "replicates": 1,
+      "atac_p95_threshold": 53.0,
+      "atac_p90_threshold": 33.0,
+      "candidate": {
+        "total": 11,
+        "aligned": 10,
+        "ga_run_ge8": 0,
+        "trl_motif": 1,
+        "gaga_any": 1,
+        "gagag_5bp": 2,
+        "grh_motif": 0,
+        "pct_gaga_of_aligned": 10.0,
+        "pct_gagag_5bp_of_aligned": 20.0,
+        "aligned_with_atac": 9,
+        "open_p95": 0,
+        "open_p90": 0,
+        "pct_open_p95_of_aligned": 0.0,
+        "gaga_and_open_p95": 0,
+        "gagag_5bp_and_open_p95": 0,
+        "ga_run_and_open_p95": 0,
+        "trl_and_open_p95": 0,
+        "gaga_and_open_p90": 0,
+        "pct_open_p95_given_gaga": 0.0
+      },
+      "matched_null": {
+        "total": 807,
+        "aligned": 474,
+        "ga_run_ge8": 4,
+        "trl_motif": 18,
+        "gaga_any": 18,
+        "gagag_5bp": 105,
+        "grh_motif": 34,
+        "pct_gaga_of_aligned": 3.8,
+        "pct_gagag_5bp_of_aligned": 22.15,
+        "aligned_with_atac": 412,
+        "open_p95": 0,
+        "open_p90": 0,
+        "pct_open_p95_of_aligned": 0.0,
+        "gaga_and_open_p95": 0,
+        "gagag_5bp_and_open_p95": 0,
+        "ga_run_and_open_p95": 0,
+        "trl_and_open_p95": 0,
+        "gaga_and_open_p90": 0,
+        "pct_open_p95_given_gaga": 0.0
+      },
+      "background": {
+        "total": 2000,
+        "aligned": 1439,
+        "ga_run_ge8": 98,
+        "trl_motif": 258,
+        "gaga_any": 258,
+        "gagag_5bp": 1010,
+        "grh_motif": 267,
+        "pct_gaga_of_aligned": 17.93,
+        "pct_gagag_5bp_of_aligned": 70.19,
+        "aligned_with_atac": 1346,
+        "open_p95": 69,
+        "open_p90": 138,
+        "pct_open_p95_of_aligned": 5.13,
+        "gaga_and_open_p95": 30,
+        "gagag_5bp_and_open_p95": 58,
+        "ga_run_and_open_p95": 13,
+        "trl_and_open_p95": 30,
+        "gaga_and_open_p90": 48,
+        "pct_open_p95_given_gaga": 11.63
+      },
+      "positive_ead_enhancers": {
+        "total": 400,
+        "aligned": 332,
+        "ga_run_ge8": 41,
+        "trl_motif": 88,
+        "gaga_any": 88,
+        "gagag_5bp": 237,
+        "grh_motif": 109,
+        "pct_gaga_of_aligned": 26.51,
+        "pct_gagag_5bp_of_aligned": 71.39,
+        "aligned_with_atac": 313,
+        "open_p95": 62,
+        "open_p90": 131,
+        "pct_open_p95_of_aligned": 19.81,
+        "gaga_and_open_p95": 26,
+        "gagag_5bp_and_open_p95": 47,
+        "ga_run_and_open_p95": 13,
+        "trl_and_open_p95": 26,
+        "gaga_and_open_p90": 39,
+        "pct_open_p95_given_gaga": 29.55
+      },
+      "fisher_tests": {
+        "gaga_vs_matched_null": {
+          "odds_ratio": 2.815,
+          "p_value": 0.33257315981895846
+        },
+        "gagag_5bp_vs_matched_null": {
+          "odds_ratio": 0.879,
+          "p_value": 1.0
+        },
+        "open_p95_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        },
+        "gaga_and_open_p95_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        },
+        "within_candidates_open_given_gaga": {
+          "table": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    },
+    "persimilis": {
+      "divergence_my": 25,
+      "has_atac": true,
+      "replicates": 1,
+      "atac_p95_threshold": 50.0,
+      "atac_p90_threshold": 31.0,
+      "candidate": {
+        "total": 11,
+        "aligned": 3,
+        "ga_run_ge8": 1,
+        "trl_motif": 2,
+        "gaga_any": 2,
+        "gagag_5bp": 3,
+        "grh_motif": 0,
+        "pct_gaga_of_aligned": 66.67,
+        "pct_gagag_5bp_of_aligned": 100.0,
+        "aligned_with_atac": 3,
+        "open_p95": 0,
+        "open_p90": 0,
+        "pct_open_p95_of_aligned": 0.0,
+        "gaga_and_open_p95": 0,
+        "gagag_5bp_and_open_p95": 0,
+        "ga_run_and_open_p95": 0,
+        "trl_and_open_p95": 0,
+        "gaga_and_open_p90": 0,
+        "pct_open_p95_given_gaga": 0.0
+      },
+      "matched_null": {
+        "total": 807,
+        "aligned": 267,
+        "ga_run_ge8": 44,
+        "trl_motif": 74,
+        "gaga_any": 74,
+        "gagag_5bp": 216,
+        "grh_motif": 18,
+        "pct_gaga_of_aligned": 27.72,
+        "pct_gagag_5bp_of_aligned": 80.9,
+        "aligned_with_atac": 267,
+        "open_p95": 2,
+        "open_p90": 3,
+        "pct_open_p95_of_aligned": 0.75,
+        "gaga_and_open_p95": 1,
+        "gagag_5bp_and_open_p95": 2,
+        "ga_run_and_open_p95": 1,
+        "trl_and_open_p95": 1,
+        "gaga_and_open_p90": 2,
+        "pct_open_p95_given_gaga": 1.35
+      },
+      "background": {
+        "total": 2000,
+        "aligned": 858,
+        "ga_run_ge8": 192,
+        "trl_motif": 307,
+        "gaga_any": 308,
+        "gagag_5bp": 722,
+        "grh_motif": 112,
+        "pct_gaga_of_aligned": 35.9,
+        "pct_gagag_5bp_of_aligned": 84.15,
+        "aligned_with_atac": 858,
+        "open_p95": 44,
+        "open_p90": 90,
+        "pct_open_p95_of_aligned": 5.13,
+        "gaga_and_open_p95": 21,
+        "gagag_5bp_and_open_p95": 38,
+        "ga_run_and_open_p95": 20,
+        "trl_and_open_p95": 21,
+        "gaga_and_open_p90": 45,
+        "pct_open_p95_given_gaga": 6.82
+      },
+      "positive_ead_enhancers": {
+        "total": 400,
+        "aligned": 149,
+        "ga_run_ge8": 54,
+        "trl_motif": 80,
+        "gaga_any": 80,
+        "gagag_5bp": 133,
+        "grh_motif": 44,
+        "pct_gaga_of_aligned": 53.69,
+        "pct_gagag_5bp_of_aligned": 89.26,
+        "aligned_with_atac": 149,
+        "open_p95": 43,
+        "open_p90": 67,
+        "pct_open_p95_of_aligned": 28.86,
+        "gaga_and_open_p95": 27,
+        "gagag_5bp_and_open_p95": 39,
+        "ga_run_and_open_p95": 21,
+        "trl_and_open_p95": 27,
+        "gaga_and_open_p90": 41,
+        "pct_open_p95_given_gaga": 33.75
+      },
+      "fisher_tests": {
+        "gaga_vs_matched_null": {
+          "odds_ratio": 5.216,
+          "p_value": 0.1921002176231605
+        },
+        "gagag_5bp_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        },
+        "open_p95_vs_matched_null": {
+          "odds_ratio": 0.0,
+          "p_value": 1.0
+        },
+        "gaga_and_open_p95_vs_matched_null": {
+          "odds_ratio": 0.0,
+          "p_value": 1.0
+        },
+        "within_candidates_open_given_gaga": {
+          "table": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    },
+    "virilis": {
+      "divergence_my": 45,
+      "has_atac": true,
+      "replicates": 2,
+      "atac_p95_threshold": 43.225,
+      "atac_p90_threshold": 25.15,
+      "candidate": {
+        "total": 11,
+        "aligned": 2,
+        "ga_run_ge8": 0,
+        "trl_motif": 0,
+        "gaga_any": 0,
+        "gagag_5bp": 0,
+        "grh_motif": 0,
+        "pct_gaga_of_aligned": 0.0,
+        "pct_gagag_5bp_of_aligned": 0.0,
+        "aligned_with_atac": 2,
+        "open_p95": 0,
+        "open_p90": 0,
+        "pct_open_p95_of_aligned": 0.0,
+        "gaga_and_open_p95": 0,
+        "gagag_5bp_and_open_p95": 0,
+        "ga_run_and_open_p95": 0,
+        "trl_and_open_p95": 0,
+        "gaga_and_open_p90": 0,
+        "pct_open_p95_given_gaga": 0.0
+      },
+      "matched_null": {
+        "total": 807,
+        "aligned": 187,
+        "ga_run_ge8": 16,
+        "trl_motif": 37,
+        "gaga_any": 37,
+        "gagag_5bp": 120,
+        "grh_motif": 29,
+        "pct_gaga_of_aligned": 19.79,
+        "pct_gagag_5bp_of_aligned": 64.17,
+        "aligned_with_atac": 187,
+        "open_p95": 0,
+        "open_p90": 0,
+        "pct_open_p95_of_aligned": 0.0,
+        "gaga_and_open_p95": 0,
+        "gagag_5bp_and_open_p95": 0,
+        "ga_run_and_open_p95": 0,
+        "trl_and_open_p95": 0,
+        "gaga_and_open_p90": 0,
+        "pct_open_p95_given_gaga": 0.0
+      },
+      "background": {
+        "total": 2000,
+        "aligned": 618,
+        "ga_run_ge8": 75,
+        "trl_motif": 145,
+        "gaga_any": 145,
+        "gagag_5bp": 416,
+        "grh_motif": 109,
+        "pct_gaga_of_aligned": 23.46,
+        "pct_gagag_5bp_of_aligned": 67.31,
+        "aligned_with_atac": 618,
+        "open_p95": 31,
+        "open_p90": 62,
+        "pct_open_p95_of_aligned": 5.02,
+        "gaga_and_open_p95": 10,
+        "gagag_5bp_and_open_p95": 26,
+        "ga_run_and_open_p95": 6,
+        "trl_and_open_p95": 10,
+        "gaga_and_open_p90": 21,
+        "pct_open_p95_given_gaga": 6.9
+      },
+      "positive_ead_enhancers": {
+        "total": 400,
+        "aligned": 130,
+        "ga_run_ge8": 31,
+        "trl_motif": 43,
+        "gaga_any": 43,
+        "gagag_5bp": 101,
+        "grh_motif": 28,
+        "pct_gaga_of_aligned": 33.08,
+        "pct_gagag_5bp_of_aligned": 77.69,
+        "aligned_with_atac": 130,
+        "open_p95": 26,
+        "open_p90": 52,
+        "pct_open_p95_of_aligned": 20.0,
+        "gaga_and_open_p95": 14,
+        "gagag_5bp_and_open_p95": 24,
+        "ga_run_and_open_p95": 11,
+        "trl_and_open_p95": 14,
+        "gaga_and_open_p90": 24,
+        "pct_open_p95_given_gaga": 32.56
+      },
+      "fisher_tests": {
+        "gaga_vs_matched_null": {
+          "odds_ratio": 0.0,
+          "p_value": 1.0
+        },
+        "gagag_5bp_vs_matched_null": {
+          "odds_ratio": 0.0,
+          "p_value": 0.13204998311381289
+        },
+        "open_p95_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        },
+        "gaga_and_open_p95_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        },
+        "within_candidates_open_given_gaga": {
+          "table": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    },
+    "pseudoobscura": {
+      "divergence_my": 25,
+      "has_atac": false,
+      "replicates": 0,
+      "atac_p95_threshold": null,
+      "atac_p90_threshold": null,
+      "candidate": {
+        "total": 11,
+        "aligned": 3,
+        "ga_run_ge8": 2,
+        "trl_motif": 2,
+        "gaga_any": 2,
+        "gagag_5bp": 3,
+        "grh_motif": 0,
+        "pct_gaga_of_aligned": 66.67,
+        "pct_gagag_5bp_of_aligned": 100.0
+      },
+      "matched_null": {
+        "total": 807,
+        "aligned": 244,
+        "ga_run_ge8": 47,
+        "trl_motif": 75,
+        "gaga_any": 75,
+        "gagag_5bp": 199,
+        "grh_motif": 20,
+        "pct_gaga_of_aligned": 30.74,
+        "pct_gagag_5bp_of_aligned": 81.56
+      },
+      "background": {
+        "total": 2000,
+        "aligned": 788,
+        "ga_run_ge8": 184,
+        "trl_motif": 288,
+        "gaga_any": 288,
+        "gagag_5bp": 675,
+        "grh_motif": 94,
+        "pct_gaga_of_aligned": 36.55,
+        "pct_gagag_5bp_of_aligned": 85.66
+      },
+      "positive_ead_enhancers": {
+        "total": 400,
+        "aligned": 141,
+        "ga_run_ge8": 57,
+        "trl_motif": 81,
+        "gaga_any": 81,
+        "gagag_5bp": 125,
+        "grh_motif": 41,
+        "pct_gaga_of_aligned": 57.45,
+        "pct_gagag_5bp_of_aligned": 88.65
+      },
+      "fisher_tests": {
+        "gaga_vs_matched_null": {
+          "odds_ratio": 4.507,
+          "p_value": 0.22996515679442506
+        },
+        "gagag_5bp_vs_matched_null": {
+          "odds_ratio": "inf",
+          "p_value": 1.0
+        }
+      }
+    }
+  }
+}
